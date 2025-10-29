@@ -1,0 +1,118 @@
+/**
+ * Database Seeding Script
+ * 
+ * This script seeds the database with initial data including:
+ * - Super Admin user
+ * - Sample branches
+ * - Sample categories
+ * 
+ * Usage: npx tsx scripts/seed.ts
+ */
+
+import { connectDB, disconnectDB } from '../lib/config/database';
+import { User, Branch, Category } from '../models';
+import { hashPassword } from '../lib/api/utils/password';
+import { ROLES } from '../lib/constants';
+import { IBranch } from '@/types';
+
+async function seed() {
+  try {
+    console.log('🌱 Starting database seeding...');
+    
+    await connectDB();
+
+    // Create Super Admin
+    const existingSuperAdmin = await User.findOne({ email: 'admin@example.com' });
+    
+    if (!existingSuperAdmin) {
+      const hashedPassword = await hashPassword('admin123');
+      await User.create({
+        email: 'admin@example.com',
+        password: hashedPassword,
+        name: 'Super Admin',
+        role: ROLES.SUPER_ADMIN,
+        assignedBranches: [],
+        isActive: true,
+      });
+      console.log('✅ Super Admin created (email: admin@example.com, password: admin123)');
+    } else {
+      console.log('⏭️  Super Admin already exists');
+    }
+
+    // Create sample branches
+    const branchNames = ['Main Branch', 'Downtown Branch', 'Mall Branch'];
+    const createdBranches = [];
+
+    for (const name of branchNames) {
+      const existing = await Branch.findOne({ name });
+      if (!existing) {
+        const branch: IBranch = await Branch.create({
+          name,
+          address: `${name} Address, City, Country`,
+          phone: `+123456789${createdBranches.length}`,
+          isActive: true,
+        });
+        createdBranches.push(branch);
+        console.log(`✅ Branch created: ${name}`);
+      } else {
+        createdBranches.push(existing);
+        console.log(`⏭️  Branch already exists: ${name}`);
+      }
+    }
+
+    // Create Branch Admin
+    const existingBranchAdmin = await User.findOne({ email: 'branchadmin@example.com' });
+    
+    if (!existingBranchAdmin && createdBranches.length > 0) {
+      const hashedPassword = await hashPassword('admin123');
+      await User.create({
+        email: 'branchadmin@example.com',
+        password: hashedPassword,
+        name: 'Branch Admin',
+        role: ROLES.BRANCH_ADMIN,
+        assignedBranches: [createdBranches[0]._id],
+        isActive: true,
+      });
+      console.log('✅ Branch Admin created (email: branchadmin@example.com, password: admin123)');
+      console.log(`   Assigned to: ${createdBranches[0].name}`);
+    } else {
+      console.log('⏭️  Branch Admin already exists');
+    }
+
+    // Create sample categories
+    const categoryNames = [
+      { name: 'Evening Gowns', description: 'Elegant evening and formal wear' },
+      { name: 'Wedding Dresses', description: 'Bridal and wedding party dresses' },
+      { name: 'Cocktail Dresses', description: 'Semi-formal and cocktail attire' },
+      { name: 'Casual Dresses', description: 'Everyday and casual wear' },
+    ];
+
+    for (const cat of categoryNames) {
+      const existing = await Category.findOne({ name: cat.name });
+      if (!existing) {
+        await Category.create(cat);
+        console.log(`✅ Category created: ${cat.name}`);
+      } else {
+        console.log(`⏭️  Category already exists: ${cat.name}`);
+      }
+    }
+
+    console.log('\n🎉 Database seeding completed successfully!');
+    console.log('\n📝 Login credentials:');
+    console.log('   Super Admin:');
+    console.log('     Email: admin@example.com');
+    console.log('     Password: admin123');
+    console.log('   Branch Admin:');
+    console.log('     Email: branchadmin@example.com');
+    console.log('     Password: admin123');
+
+  } catch (error) {
+    console.error('❌ Error seeding database:', error);
+    process.exit(1);
+  } finally {
+    await disconnectDB();
+  }
+}
+
+seed();
+
