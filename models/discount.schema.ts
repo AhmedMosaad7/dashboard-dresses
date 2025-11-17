@@ -2,7 +2,7 @@ import mongoose, { Schema } from 'mongoose';
 import { IDiscount } from '@/types/discount.type';
 import { DISCOUNT_TYPE, DISCOUNT_APPLY_TO } from '@/lib/constants';
 
-const discountSchema = new Schema<IDiscount>(
+export const DiscountSchema = new Schema<IDiscount>(
   {
     type: {
       type: String,
@@ -42,7 +42,7 @@ const discountSchema = new Schema<IDiscount>(
 );
 
 // Validate that percentage discounts don't exceed 100%
-discountSchema.pre('save', function (next) {
+DiscountSchema.pre('save', function (next) {
   if (this.type === DISCOUNT_TYPE.PERCENTAGE && this.value > 100) {
     next(new Error('Percentage discount cannot exceed 100%'));
   }
@@ -50,7 +50,7 @@ discountSchema.pre('save', function (next) {
 });
 
 // Validate date range
-discountSchema.pre('save', function (next) {
+DiscountSchema.pre('save', function (next) {
   if (this.endDate <= this.startDate) {
     next(new Error('End date must be after start date'));
   }
@@ -58,8 +58,12 @@ discountSchema.pre('save', function (next) {
 });
 
 // Indexes for faster queries
-discountSchema.index({ isActive: 1, startDate: 1, endDate: 1 });
-discountSchema.index({ applyTo: 1, targetId: 1 });
+DiscountSchema.index({ isActive: 1, startDate: 1, endDate: 1 });
+DiscountSchema.index({ applyTo: 1, targetId: 1 });
 
-export const Discount = mongoose.models.Discount || mongoose.model<IDiscount>('Discount', discountSchema);
+
+
+
+
+
 

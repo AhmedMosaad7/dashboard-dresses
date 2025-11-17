@@ -56,6 +56,7 @@ export const PERMISSIONS = {
   RENTALS_CREATE: 'rentals:create',
   RENTALS_READ: 'rentals:read',
   RENTALS_UPDATE: 'rentals:update',
+  RENTALS_ACCEPT: 'rentals:accept',
   RENTALS_CANCEL: 'rentals:cancel',
   RENTALS_COMPLETE: 'rentals:complete',
   RENTALS_PRICE_OVERRIDE: 'rentals:price_override',
@@ -70,6 +71,7 @@ export const PERMISSIONS = {
 } as const;
 
 export const RENTAL_STATUS = {
+  PENDING: 'pending',
   ACTIVE: 'active',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
@@ -85,4 +87,8 @@ export const DISCOUNT_APPLY_TO = {
   CATEGORY: 'category',
   BRANCH: 'branch',
 } as const;
+
+
+
+
 

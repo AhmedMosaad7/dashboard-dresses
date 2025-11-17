@@ -1,16 +1,20 @@
 import { Document } from 'mongoose';
+import { IBranch } from './branch.type';
+import { ICategory } from './category.type';
 
 export interface IDress extends Document {
   _id: string;
+  code: number;
   name: string;
   description: string;
   dressOwner: string;
-  category: string;
-  branch: string;
+  category: ICategory;
+  branch: IBranch;
   relatedDresses: string[];
   color: string;
   size: string;
   rentalPrice: number;
+  effectiveRentalPrice?: number;
   costPrice: number;
   photos: string[];
   isAvailable: boolean;
@@ -19,6 +23,7 @@ export interface IDress extends Document {
 }
 
 export interface CreateDressDTO {
+  code: number;
   name: string;
   description: string;
   dressOwner: string;
@@ -34,6 +39,7 @@ export interface CreateDressDTO {
 
 export interface UpdateDressDTO {
   name?: string;
+  code?: number;
   description?: string;
   dressOwner?: string;
   category?: string;
@@ -49,6 +55,7 @@ export interface UpdateDressDTO {
 
 export interface DressResponseDTO {
   _id: string;
+  code: number;
   name: string;
   description: string;
   dressOwner: string;
@@ -83,4 +90,8 @@ export interface DressFilters {
   size?: string;
   available?: string;
 }
+
+
+
+
 

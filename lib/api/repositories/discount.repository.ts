@@ -1,44 +1,26 @@
-import { FilterQuery } from 'mongoose';
-import { Discount } from '@/models';
-import { IDiscount, CreateDiscountDTO, UpdateDiscountDTO } from '@/types';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { FilterQuery } from "mongoose";
+import { BaseRepository } from "./base.repository";
+import { DiscountModel } from "@/models";
+import type { IDiscount } from "@/types";
+import type { PaginationOptions } from "@/types/api.type";
 
-export class DiscountRepository {
-  async create(data: CreateDiscountDTO): Promise<IDiscount> {
-    const discount = new Discount(data);
-    return await discount.save();
-  }
-
-  async findById(id: string): Promise<IDiscount | null> {
-    return await Discount.findById(id).exec();
-  }
-
-  async findAll(
-    filter: FilterQuery<IDiscount>,
-    skip: number = 0,
-    limit: number = 10
-  ): Promise<{ items: IDiscount[]; total: number }> {
-    const [items, total] = await Promise.all([
-      Discount.find(filter).skip(skip).limit(limit).sort({ createdAt: -1 }).exec(),
-      Discount.countDocuments(filter).exec(),
-    ]);
-
-    return { items, total };
-  }
-
-  async update(id: string, data: UpdateDiscountDTO): Promise<IDiscount | null> {
-    return await Discount.findByIdAndUpdate(id, data, { new: true, runValidators: true }).exec();
-  }
-
-  async delete(id: string): Promise<IDiscount | null> {
-    return await Discount.findByIdAndDelete(id).exec();
+class DiscountRepository extends BaseRepository<any> {
+  constructor() {
+    super(DiscountModel);
   }
 
   async findActiveDiscounts(now: Date = new Date()): Promise<IDiscount[]> {
-    return await Discount.find({
-      isActive: true,
-      startDate: { $lte: now },
-      endDate: { $gte: now },
-    }).exec();
+    const result = await super.findAll(
+      {
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      },
+      { page: 1, limit: 1000 }
+    );
+
+    return result.data;
   }
 
   async findApplicableDiscounts(
@@ -50,15 +32,24 @@ export class DiscountRepository {
       isActive: true,
       startDate: { $lte: now },
       endDate: { $gte: now },
-      $or: [
-        { applyTo: 'all' },
-        { applyTo, targetId },
-      ],
+      $or: [{ applyTo: "all" }, { applyTo, targetId }],
     };
 
-    return await Discount.find(filter).exec();
+    const result = await super.findAll(filter, { page: 1, limit: 1000 });
+    return result.data;
+  }
+
+  async findActive(options: PaginationOptions = { page: 1, limit: 10 }) {
+    const now = new Date();
+    return await super.findAll(
+      {
+        isActive: true,
+        startDate: { $lte: now },
+        endDate: { $gte: now },
+      },
+      options
+    );
   }
 }
 
 export const discountRepository = new DiscountRepository();
-

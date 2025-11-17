@@ -2,13 +2,9 @@ import { z } from 'zod';
 import { DISCOUNT_TYPE, DISCOUNT_APPLY_TO } from '@/lib/constants';
 
 export const createDiscountSchema = z.object({
-  type: z.enum([DISCOUNT_TYPE.FIXED, DISCOUNT_TYPE.PERCENTAGE], {
-    errorMap: () => ({ message: 'Invalid discount type' }),
-  }),
+  type: z.enum([DISCOUNT_TYPE.FIXED, DISCOUNT_TYPE.PERCENTAGE] as const),
   value: z.number().min(0, 'Discount value must be positive'),
-  applyTo: z.enum([DISCOUNT_APPLY_TO.ALL, DISCOUNT_APPLY_TO.CATEGORY, DISCOUNT_APPLY_TO.BRANCH], {
-    errorMap: () => ({ message: 'Invalid apply to value' }),
-  }),
+  applyTo: z.enum([DISCOUNT_APPLY_TO.ALL, DISCOUNT_APPLY_TO.CATEGORY, DISCOUNT_APPLY_TO.BRANCH] as const),
   targetId: z.string().optional(),
   startDate: z.string().or(z.date()).transform((val) => new Date(val)),
   endDate: z.string().or(z.date()).transform((val) => new Date(val)),
@@ -34,9 +30,9 @@ export const createDiscountSchema = z.object({
 );
 
 export const updateDiscountSchema = z.object({
-  type: z.enum([DISCOUNT_TYPE.FIXED, DISCOUNT_TYPE.PERCENTAGE]).optional(),
+  type: z.enum([DISCOUNT_TYPE.FIXED, DISCOUNT_TYPE.PERCENTAGE] as const).optional(),
   value: z.number().min(0, 'Discount value must be positive').optional(),
-  applyTo: z.enum([DISCOUNT_APPLY_TO.ALL, DISCOUNT_APPLY_TO.CATEGORY, DISCOUNT_APPLY_TO.BRANCH]).optional(),
+  applyTo: z.enum([DISCOUNT_APPLY_TO.ALL, DISCOUNT_APPLY_TO.CATEGORY, DISCOUNT_APPLY_TO.BRANCH] as const).optional(),
   targetId: z.string().optional(),
   startDate: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
   endDate: z.string().or(z.date()).transform((val) => new Date(val)).optional(),
@@ -45,4 +41,12 @@ export const updateDiscountSchema = z.object({
 
 export type CreateDiscountInput = z.infer<typeof createDiscountSchema>;
 export type UpdateDiscountInput = z.infer<typeof updateDiscountSchema>;
+
+
+
+
+
+
+
+
 

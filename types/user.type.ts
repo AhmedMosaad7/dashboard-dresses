@@ -1,6 +1,8 @@
 import { Document } from 'mongoose';
 import { Role } from './permissions.type';
 
+export type ModeratorRole = Role;
+
 export interface IUser extends Document {
   _id: string;
   email: string;
@@ -44,4 +46,7 @@ export interface ChangePasswordDTO {
   currentPassword: string;
   newPassword: string;
 }
+
+
+
 

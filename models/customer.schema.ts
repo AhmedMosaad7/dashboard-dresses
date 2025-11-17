@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import { ICustomer } from '@/types/customer.type';
 
-const customerSchema = new Schema<ICustomer>(
+export const CustomerSchema = new Schema<ICustomer>(
   {
     name: {
       type: String,
@@ -31,8 +31,16 @@ const customerSchema = new Schema<ICustomer>(
 );
 
 // Index for faster queries
-customerSchema.index({ phone: 1 });
-customerSchema.index({ name: 'text' });
+CustomerSchema.index({ phone: 1 });
+CustomerSchema.index({ name: 'text' });
 
-export const Customer = mongoose.models.Customer || mongoose.model<ICustomer>('Customer', customerSchema);
+
+
+
+
+
+
+
+
+
 

@@ -1,132 +1,96 @@
-import { FilterQuery } from 'mongoose';
-import { Rental } from '@/models';
-import { IRental, CreateRentalDTO, UpdateRentalDTO } from '@/types';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { FilterQuery } from "mongoose";
+import { BaseRepository } from "./base.repository";
+import { RentalModel } from "@/models";
+import type { IRental } from "@/types";
+import type { PaginationOptions } from "@/types/api.type";
 
-export class RentalRepository {
-  async create(data: CreateRentalDTO): Promise<IRental> {
-    const rental = new Rental(data);
-    return await rental.save();
+class RentalRepository extends BaseRepository<any> {
+  constructor() {
+    super(RentalModel);
   }
 
-  async findById(id: string, populate: boolean = false): Promise<IRental | null> {
-    const query = Rental.findById(id);
-    
-    if (populate) {
-      query
-        .populate({
-          path: 'dress',
-          select: 'name photos branch',
-          populate: { path: 'branch', select: 'name' },
-        })
-        .populate('customer', 'name phone');
-    }
-    
-    return await query.exec();
+  async findByIdWithPopulate(id: string): Promise<IRental | null> {
+    return await super.findById(id, ["dress.branch", "customer"]);
   }
 
-  async findAll(
+  async findAllWithPopulate(
     filter: FilterQuery<IRental>,
-    skip: number = 0,
-    limit: number = 10,
-    populate: boolean = false
-  ): Promise<{ items: IRental[]; total: number }> {
-    const query = Rental.find(filter).skip(skip).limit(limit).sort({ createdAt: -1 });
-    
-    if (populate) {
-      query
-        .populate({
-          path: 'dress',
-          select: 'name photos branch',
-          populate: { path: 'branch', select: 'name' },
-        })
-        .populate('customer', 'name phone');
-    }
-
-    const [items, total] = await Promise.all([
-      query.exec(),
-      Rental.countDocuments(filter).exec(),
-    ]);
-
-    return { items, total };
-  }
-
-  async update(id: string, data: UpdateRentalDTO): Promise<IRental | null> {
-    return await Rental.findByIdAndUpdate(id, data, { new: true, runValidators: true })
-      .populate({
-        path: 'dress',
-        select: 'name photos branch',
-        populate: { path: 'branch', select: 'name' },
-      })
-      .populate('customer', 'name phone')
-      .exec();
-  }
-
-  async delete(id: string): Promise<IRental | null> {
-    return await Rental.findByIdAndDelete(id).exec();
+    options: PaginationOptions = { page: 1, limit: 10 }
+  ) {
+    return await super.findAll(filter, {
+      ...options,
+      populate: ["dress.branch", "customer"],
+    });
   }
 
   async countByStatus(status: string, branchIds?: string[]): Promise<number> {
     const filter: FilterQuery<IRental> = { status };
-    
+
     if (branchIds) {
-      // Need to join with Dress to filter by branch
-      const rentals = await Rental.find(filter).populate('dress', 'branch').exec();
-      return rentals.filter((rental) => {
+      // For branch filtering, we need to populate to access dress.branch
+      const result = await super.findAll(filter, {
+        page: 1,
+        limit: 10000,
+        populate: ["dress"],
+      });
+
+      return result.data.filter((rental: any) => {
         const dress = rental.dress as any;
         return dress && branchIds.includes(dress.branch?.toString());
       }).length;
     }
-    
-    return await Rental.countDocuments(filter).exec();
+
+    return await super.count(filter);
   }
 
-  async findUpcomingReturns(daysAhead: number = 7, branchIds?: string[]): Promise<IRental[]> {
+  async findUpcomingReturns(
+    daysAhead: number = 7,
+    branchIds?: string[]
+  ): Promise<IRental[]> {
     const now = new Date();
     const futureDate = new Date();
     futureDate.setDate(now.getDate() + daysAhead);
 
     const filter: FilterQuery<IRental> = {
-      status: 'active',
+      status: "active",
       endDate: { $gte: now, $lte: futureDate },
     };
 
-    const query = Rental.find(filter)
-      .populate({
-        path: 'dress',
-        select: 'name branch',
-        populate: { path: 'branch', select: 'name' },
-      })
-      .populate('customer', 'name')
-      .sort({ endDate: 1 });
-
-    const rentals = await query.exec();
+    const result = await super.findAll(filter, {
+      page: 1,
+      limit: 1000,
+      populate: ["dress.branch", "customer"],
+      sort: "endDate",
+      order: "asc",
+    });
 
     if (branchIds) {
-      return rentals.filter((rental) => {
+      return result.data.filter((rental: any) => {
         const dress = rental.dress as any;
         return dress && dress.branch && branchIds.includes(dress.branch._id?.toString());
       });
     }
 
-    return rentals;
+    return result.data;
   }
 
   async calculateRevenue(filter: FilterQuery<IRental>): Promise<number> {
-    const result = await Rental.aggregate([
+    // This requires aggregation, so we'll use the model directly
+    const result = await this.model.aggregate([
       { $match: filter },
-      { $group: { _id: null, total: { $sum: '$rentPrice' } } },
+      { $group: { _id: null, total: { $sum: "$rentPrice" } } },
     ]);
 
     return result.length > 0 ? result[0].total : 0;
   }
 
   async findActiveRentalForDress(dressId: string): Promise<IRental | null> {
-    return await Rental.findOne({
+    return await super.findOne({
       dress: dressId,
-      status: 'active',
-    }).exec();
+      status: "active",
+    });
   }
 }
 
 export const rentalRepository = new RentalRepository();
-

@@ -1,85 +1,75 @@
-import { userRepository } from '../repositories/user.repository';
-import { hashPassword } from '../utils/password';
-import { NotFoundError, ValidationError } from '../utils/errors';
-import { createUserSchema, updateUserSchema, CreateUserInput, UpdateUserInput } from '../validations/user.validator';
-import { buildSearchFilter } from '../utils/query';
-import { FilterQuery } from 'mongoose';
-import { IUser } from '@/types';
+import { NextRequest } from "next/server";
+import { BaseController } from "./base.controller";
+import { userService } from "../services/user.service";
 
-export class UserController {
-  async create(data: unknown) {
-    const validatedData = createUserSchema.parse(data) as CreateUserInput;
+class UserController extends BaseController {
+  private userService = userService;
 
-    // Check if user already exists
-    const existingUser = await userRepository.findByEmail(validatedData.email);
-    if (existingUser) {
-      throw new ValidationError('User with this email already exists');
-    }
-
-    // Hash password
-    const hashedPassword = await hashPassword(validatedData.password);
-
-    // Create user
-    const user = await userRepository.create({
-      ...validatedData,
-      password: hashedPassword,
-    });
-
-    // Remove password from response
-    const userResponse = user.toObject();
-    delete userResponse.password;
-
-    return userResponse;
+  constructor() {
+    super();
   }
 
-  async findById(id: string) {
-    const user = await userRepository.findById(id);
-    if (!user) {
-      throw new NotFoundError('User');
-    }
-    return user;
-  }
+  async getAll(request: NextRequest) {
+    return this.handleRequest(async () => {
+      const options = this.getPaginationParams(request);
+      const { searchParams } = new URL(request.url);
+      const searchTerm = searchParams.get("search");
 
-  async findAll(search?: string, skip?: number, limit?: number, branchIds?: string[] | null) {
-    const filter: FilterQuery<IUser> = {
-      ...buildSearchFilter<IUser>(['name', 'email'], search),
-    };
-
-    // If branch admin, filter users that have access to same branches
-    if (branchIds && branchIds.length > 0) {
-      filter.assignedBranches = { $in: branchIds };
-    }
-
-    return await userRepository.findAll(filter, skip, limit);
-  }
-
-  async update(id: string, data: unknown) {
-    const validatedData = updateUserSchema.parse(data) as UpdateUserInput;
-
-    // Check if email is being changed and if it already exists
-    if (validatedData.email) {
-      const existingUser = await userRepository.findByEmail(validatedData.email);
-      if (existingUser && existingUser._id.toString() !== id) {
-        throw new ValidationError('User with this email already exists');
+      let result;
+      if (searchTerm) {
+        result = await this.userService.searchUsers(searchTerm, options);
+      } else {
+        const skip = (options.page - 1) * options.limit;
+        const resultWithItems = await this.userService.findAll(
+          undefined,
+          skip,
+          options.limit
+        );
+        result = {
+          data: resultWithItems.items,
+          total: resultWithItems.total,
+        };
       }
-    }
 
-    const user = await userRepository.update(id, validatedData);
-    if (!user) {
-      throw new NotFoundError('User');
-    }
+      return this.paginated(
+        result.data,
+        result.total,
+        options.page || 1,
+        options.limit || 10,
+        "Users retrieved successfully"
+      );
+    });
+  }
 
-    return user;
+  async getById(id: string) {
+    return this.handleRequest(async () => {
+      const user = await this.userService.findById(id);
+      return this.success(user);
+    });
+  }
+
+  async create(request: NextRequest) {
+    return this.handleRequest(async () => {
+      const body = await request.json();
+      const user = await this.userService.create(body);
+      return this.created(user, "User created successfully");
+    });
+  }
+
+  async update(id: string, request: NextRequest) {
+    return this.handleRequest(async () => {
+      const body = await request.json();
+      const user = await this.userService.update(id, body);
+      return this.success(user, "User updated successfully");
+    });
   }
 
   async delete(id: string) {
-    const user = await userRepository.delete(id);
-    if (!user) {
-      throw new NotFoundError('User');
-    }
-    return { message: 'User deleted successfully' };
+    return this.handleRequest(async () => {
+      await this.userService.delete(id);
+      return this.success(null, "User deleted successfully");
+    });
   }
 }
 
 export const userController = new UserController();
-

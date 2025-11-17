@@ -9,3 +9,13 @@ export * from './customer.type';
 export * from './rental.type';
 export * from './dashboard.type';
 
+
+
+
+
+
+
+
+
+
+

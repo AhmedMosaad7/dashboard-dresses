@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import { ICategory } from '@/types/category.type';
 
-const categorySchema = new Schema<ICategory>(
+export const CategorySchema = new Schema<ICategory>(
   {
     name: {
       type: String,
@@ -20,7 +20,12 @@ const categorySchema = new Schema<ICategory>(
 );
 
 // Index for faster queries
-categorySchema.index({ name: 1 });
+CategorySchema.index({ name: 1 });
 
-export const Category = mongoose.models.Category || mongoose.model<ICategory>('Category', categorySchema);
+
+
+
+
+
+
 

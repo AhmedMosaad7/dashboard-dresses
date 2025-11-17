@@ -1,6 +1,6 @@
 import NextAuth, { AuthOptions, Session, User as NextAuthUser } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
-import { connectDB } from '@/lib/config/database';
+
 import { userRepository } from '@/lib/api/repositories/user.repository';
 import { comparePassword } from '@/lib/api/utils/password';
 
@@ -35,7 +35,7 @@ export const authOptions: AuthOptions = {
           throw new Error('Email and password are required');
         }
 
-        await connectDB();
+    
 
         const user = await userRepository.findByEmail(credentials.email);
 
@@ -69,7 +69,7 @@ export const authOptions: AuthOptions = {
   },
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
+      if (user && typeof user === 'object' && 'id' in user && 'role' in user && 'assignedBranches' in user) {
         token.id = user.id;
         token.role = user.role;
         token.assignedBranches = user.assignedBranches;
@@ -89,10 +89,20 @@ export const authOptions: AuthOptions = {
     signIn: '/login',
     error: '/login',
   },
-  secret: process.env.NEXTAUTH_SECRET,
+  secret: process.env.NEXT_PUBLIC_NEXTAUTH_SECRET || 'default-secret-change-in-production',
 };
 
 const handler = NextAuth(authOptions);
 
 export { handler as GET, handler as POST };
+
+
+
+
+
+
+
+
+
+
 

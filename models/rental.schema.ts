@@ -1,8 +1,7 @@
-import mongoose, { Schema } from 'mongoose';
-import { IRental } from '@/types/rental.type';
+import { Schema } from "mongoose";
 import { RENTAL_STATUS } from '@/lib/constants';
 
-const rentalSchema = new Schema<IRental>(
+export const RentalSchema = new Schema(
   {
     dress: {
       type: Schema.Types.ObjectId,
@@ -40,7 +39,7 @@ const rentalSchema = new Schema<IRental>(
     status: {
       type: String,
       enum: Object.values(RENTAL_STATUS),
-      default: RENTAL_STATUS.ACTIVE,
+      default: RENTAL_STATUS.PENDING,
     },
     notes: {
       type: String,
@@ -53,7 +52,7 @@ const rentalSchema = new Schema<IRental>(
 );
 
 // Calculate remaining price before saving
-rentalSchema.pre('save', function (next) {
+RentalSchema.pre('save', function (next) {
   if (this.isModified('rentPrice') || this.isModified('deposit')) {
     this.remainingPrice = Math.max(0, this.rentPrice - this.deposit);
   }
@@ -61,10 +60,9 @@ rentalSchema.pre('save', function (next) {
 });
 
 // Indexes for faster queries
-rentalSchema.index({ status: 1 });
-rentalSchema.index({ dress: 1 });
-rentalSchema.index({ customer: 1 });
-rentalSchema.index({ startDate: 1, endDate: 1 });
+RentalSchema.index({ status: 1 });
+RentalSchema.index({ dress: 1 });
+RentalSchema.index({ customer: 1 });
+RentalSchema.index({ startDate: 1, endDate: 1 });
 
-export const Rental = mongoose.models.Rental || mongoose.model<IRental>('Rental', rentalSchema);
 

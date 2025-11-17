@@ -1,43 +1,31 @@
-import { FilterQuery } from 'mongoose';
-import { Branch } from '@/models';
-import { IBranch, CreateBranchDTO, UpdateBranchDTO } from '@/types';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { FilterQuery } from "mongoose";
+import { BaseRepository } from "./base.repository";
+import { BranchModel } from "@/models";
+import type { PaginationOptions } from "@/types/api.type";
 
-export class BranchRepository {
-  async create(data: CreateBranchDTO): Promise<IBranch> {
-    const branch = new Branch(data);
-    return await branch.save();
+class BranchRepository extends BaseRepository<any> {
+  constructor() {
+    super(BranchModel);
   }
 
-  async findById(id: string): Promise<IBranch | null> {
-    return await Branch.findById(id).exec();
+  async findActive(options: PaginationOptions = { page: 1, limit: 10 }) {
+    return await this.findAll({ isActive: true }, options);
   }
 
-  async findAll(
-    filter: FilterQuery<IBranch>,
-    skip: number = 0,
-    limit: number = 10
-  ): Promise<{ items: IBranch[]; total: number }> {
-    const [items, total] = await Promise.all([
-      Branch.find(filter).skip(skip).limit(limit).sort({ createdAt: -1 }).exec(),
-      Branch.countDocuments(filter).exec(),
-    ]);
+  async searchBranches(
+    searchTerm: string,
+    options: PaginationOptions = { page: 1, limit: 10 }
+  ) {
+    const filter: FilterQuery<any> = {
+      $or: [
+        { name: { $regex: searchTerm, $options: "i" } },
+        { address: { $regex: searchTerm, $options: "i" } },
+      ],
+    };
 
-    return { items, total };
-  }
-
-  async update(id: string, data: UpdateBranchDTO): Promise<IBranch | null> {
-    return await Branch.findByIdAndUpdate(id, data, { new: true, runValidators: true }).exec();
-  }
-
-  async delete(id: string): Promise<IBranch | null> {
-    return await Branch.findByIdAndDelete(id).exec();
-  }
-
-  async exists(id: string): Promise<boolean> {
-    const count = await Branch.countDocuments({ _id: id }).exec();
-    return count > 0;
+    return await this.findAll(filter, options);
   }
 }
 
 export const branchRepository = new BranchRepository();
-

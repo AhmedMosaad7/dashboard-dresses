@@ -1,41 +1,86 @@
-import { discountService } from '../services/discount.service';
-import { createDiscountSchema, updateDiscountSchema, CreateDiscountInput, UpdateDiscountInput } from '../validations/discount.validator';
+import { NextRequest } from "next/server";
+import { BaseController } from "./base.controller";
+import { discountService } from "../services/discount.service";
 
-export class DiscountController {
-  async create(data: unknown) {
-    const validatedData = createDiscountSchema.parse(data) as CreateDiscountInput;
-    return await discountService.create(validatedData);
+class DiscountController extends BaseController {
+  private discountService = discountService;
+
+  constructor() {
+    super();
   }
 
-  async findById(id: string) {
-    return await discountService.findById(id);
+  async getAll(request: NextRequest) {
+    return this.handleRequest(async () => {
+      const options = this.getPaginationParams(request);
+      const { searchParams } = new URL(request.url);
+      const searchTerm = searchParams.get("search");
+      const active = searchParams.get("active") || undefined;
+      const branchId = searchParams.get("branchId") || undefined;
+      const categoryId = searchParams.get("categoryId") || undefined;
+
+      const skip = (options.page - 1) * options.limit;
+      const result = await this.discountService.findAll(
+        searchTerm || undefined,
+        active,
+        branchId,
+        categoryId,
+        skip,
+        options.limit
+      );
+
+      return this.paginated(
+        result.items,
+        result.total,
+        options.page || 1,
+        options.limit || 10,
+        "Discounts retrieved successfully"
+      );
+    });
   }
 
-  async findAll(
-    search?: string,
-    active?: string,
-    branchId?: string,
-    categoryId?: string,
-    skip?: number,
-    limit?: number
-  ) {
-    return await discountService.findAll(search, active, branchId, categoryId, skip, limit);
+  async getById(id: string) {
+    return this.handleRequest(async () => {
+      const discount = await this.discountService.findById(id);
+      return this.success(discount);
+    });
   }
 
-  async update(id: string, data: unknown) {
-    const validatedData = updateDiscountSchema.parse(data) as UpdateDiscountInput;
-    return await discountService.update(id, validatedData);
+  async create(request: NextRequest) {
+    return this.handleRequest(async () => {
+      const body = await request.json();
+      const discount = await this.discountService.create(body);
+      return this.created(discount, "Discount created successfully");
+    });
+  }
+
+  async update(id: string, request: NextRequest) {
+    return this.handleRequest(async () => {
+      const body = await request.json();
+      const discount = await this.discountService.update(id, body);
+      return this.success(discount, "Discount updated successfully");
+    });
   }
 
   async delete(id: string) {
-    await discountService.delete(id);
-    return { message: 'Discount deleted successfully' };
+    return this.handleRequest(async () => {
+      await this.discountService.delete(id);
+      return this.success(null, "Discount deleted successfully");
+    });
   }
 
-  async calculateDiscount(dressId: string, originalPrice: number) {
-    return await discountService.calculateDiscount(dressId, originalPrice);
+  async calculateDiscount(request: NextRequest) {
+    return this.handleRequest(async () => {
+      const body = await request.json();
+      const { dressId, originalPrice } = body;
+      
+      const result = await this.discountService.calculateDiscount(
+        dressId,
+        originalPrice
+      );
+      
+      return this.success(result, "Discount calculated successfully");
+    });
   }
 }
 
 export const discountController = new DiscountController();
-

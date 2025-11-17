@@ -61,3 +61,13 @@ export interface CalculatedDiscountResult {
   discount?: DiscountResponseDTO;
 }
 
+
+
+
+
+
+
+
+
+
+

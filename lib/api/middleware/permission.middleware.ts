@@ -1,7 +1,10 @@
-import { AuthenticatedRequest } from './auth.middleware';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth, AuthenticatedRequest } from './auth.middleware';
 import { ROLES } from '@/lib/constants';
 import { Permission, ROLE_PERMISSIONS } from '@/types/permissions.type';
 import { AuthorizationError } from '../utils/errors';
+import { handleError } from '../utils/response';
 
 export function hasPermission(user: AuthenticatedRequest['user'], permission: Permission): boolean {
   if (!user) return false;
@@ -10,7 +13,7 @@ export function hasPermission(user: AuthenticatedRequest['user'], permission: Pe
   return userPermissions.includes(permission);
 }
 
-export function requirePermission(user: AuthenticatedRequest['user'], permission: Permission): void {
+export function checkPermission(user: AuthenticatedRequest['user'], permission: Permission): void {
   if (!hasPermission(user, permission)) {
     throw new AuthorizationError(`You do not have permission: ${permission}`);
   }
@@ -56,3 +59,36 @@ export function getAccessibleBranches(user: AuthenticatedRequest['user']): strin
   return user.assignedBranches;
 }
 
+/**
+ * Route-level permission middleware
+ * Authenticates the request and checks if user has required permissions
+ */
+export async function requirePermission(
+  request: NextRequest,
+  permissions: Permission[],
+  handler: () => Promise<NextResponse>
+): Promise<NextResponse> {
+  try {
+    // Authenticate the request
+    const authenticatedRequest = await requireAuth(request);
+    
+    // Check if user has at least one of the required permissions
+    const hasRequiredPermission = permissions.some((permission) =>
+      hasPermission(authenticatedRequest.user, permission)
+    );
+
+    if (!hasRequiredPermission) {
+      throw new AuthorizationError(
+        `You do not have any of the required permissions: ${permissions.join(', ')}`
+      );
+    }
+
+    // Attach user to request for use in handlers
+    (request as any).user = authenticatedRequest.user;
+
+    // Execute the handler
+    return await handler();
+  } catch (error) {
+    return handleError(error) as any;
+  }
+}

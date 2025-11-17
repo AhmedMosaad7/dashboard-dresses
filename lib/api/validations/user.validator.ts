@@ -5,9 +5,7 @@ export const createUserSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   name: z.string().min(1, 'Name is required').trim(),
-  role: z.enum([ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN], {
-    errorMap: () => ({ message: 'Invalid role' }),
-  }),
+  role: z.enum([ROLES.SUPER_ADMIN, ROLES.BRANCH_ADMIN] as const),
   assignedBranches: z.array(z.string()).optional().default([]),
 });
 
@@ -27,4 +25,14 @@ export const changePasswordSchema = z.object({
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+
+
+
+
+
+
+
+
+
 

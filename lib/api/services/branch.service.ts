@@ -1,18 +1,32 @@
-import { FilterQuery } from 'mongoose';
-import { branchRepository } from '../repositories/branch.repository';
-import { NotFoundError } from '../utils/errors';
-import { IBranch, CreateBranchDTO, UpdateBranchDTO } from '@/types';
-import { buildSearchFilter } from '../utils/query';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { BaseService } from "./base.service";
+import { branchRepository } from "../repositories/branch.repository";
+import { NotFoundError } from "../utils/errors";
+import {
+  createBranchSchema,
+  updateBranchSchema,
+} from "../validations/branch.validator";
+import type { PaginationOptions } from "@/types/api.type";
+import { buildSearchFilter } from "../utils/query";
+import { FilterQuery } from "mongoose";
+import { IBranch } from "@/types";
 
-export class BranchService {
-  async create(data: CreateBranchDTO): Promise<IBranch> {
-    return await branchRepository.create(data);
+class BranchService extends BaseService {
+  private branchRepository = branchRepository;
+
+  constructor() {
+    super();
   }
 
-  async findById(id: string): Promise<IBranch> {
-    const branch = await branchRepository.findById(id);
+  async create(branchData: any) {
+    const data = this.validate(createBranchSchema, branchData);
+    return await this.branchRepository.create(data);
+  }
+
+  async findById(id: string) {
+    const branch = await this.branchRepository.findById(id);
     if (!branch) {
-      throw new NotFoundError('Branch');
+      throw new NotFoundError("Branch not found");
     }
     return branch;
   }
@@ -24,7 +38,7 @@ export class BranchService {
     branchIds?: string[] | null
   ): Promise<{ items: IBranch[]; total: number }> {
     const filter: FilterQuery<IBranch> = {
-      ...buildSearchFilter<IBranch>(['name', 'address'], search),
+      ...buildSearchFilter<IBranch>(["name", "address"], search),
     };
 
     // If branchIds is provided (not null), filter by those branches
@@ -32,24 +46,42 @@ export class BranchService {
       filter._id = { $in: branchIds };
     }
 
-    return await branchRepository.findAll(filter, skip, limit);
+    const page = limit > 0 ? Math.floor(skip / limit) + 1 : 1;
+    const result = await this.branchRepository.findAll(filter, {
+      page,
+      limit,
+      sort: "createdAt",
+      order: "desc",
+    });
+
+    return { items: result.data, total: result.total };
   }
 
-  async update(id: string, data: UpdateBranchDTO): Promise<IBranch> {
-    const branch = await branchRepository.update(id, data);
+  async update(id: string, branchData: any) {
+    const data = this.validate(updateBranchSchema, branchData);
+
+    const branch = await this.branchRepository.update(id, data as any);
     if (!branch) {
-      throw new NotFoundError('Branch');
+      throw new NotFoundError("Branch not found");
     }
     return branch;
   }
 
-  async delete(id: string): Promise<void> {
-    const branch = await branchRepository.delete(id);
-    if (!branch) {
-      throw new NotFoundError('Branch');
+  async delete(id: string) {
+    const deleted = await this.branchRepository.delete(id);
+    if (!deleted) {
+      throw new NotFoundError("Branch not found");
     }
+    return { message: "Branch deleted successfully" };
+  }
+
+  async findActive(options: PaginationOptions) {
+    return await this.branchRepository.findActive(options);
+  }
+
+  async searchBranches(searchTerm: string, options: PaginationOptions) {
+    return await this.branchRepository.searchBranches(searchTerm, options);
   }
 }
 
 export const branchService = new BranchService();
-

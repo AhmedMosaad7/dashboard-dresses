@@ -1,30 +1,37 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { BaseService } from "./base.service";
 import { FilterQuery } from 'mongoose';
 import { rentalRepository } from '../repositories/rental.repository';
 import { dressRepository } from '../repositories/dress.repository';
-import { Rental, Dress } from '@/models';
+import { RentalModel, DressModel } from '@/models';
 import { DashboardStats, RevenueByOwner } from '@/types';
 import { RENTAL_STATUS } from '@/lib/constants';
 
-export class DashboardService {
+class DashboardService extends BaseService {
+  constructor() {
+    super();
+  }
   async getStats(branchIds?: string[] | null): Promise<DashboardStats> {
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const firstDayOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastDayOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
-    // Build base rental filter
-    const rentalFilter: FilterQuery<any> = {};
-
+    // Build filter for completed rentals
+    const completedRentalsFilter: any = { status: RENTAL_STATUS.COMPLETED };
+    
     // Get all data
-    const [activeRentals, upcomingRentals, totalRevenue, thisMonthRevenue, lastMonthRevenue] = await Promise.all([
+    const [activeRentals, upcomingRentals, totalRevenue, thisMonthRevenue, lastMonthRevenue, totalDresses, totalCustomers] = await Promise.all([
       rentalRepository.countByStatus(RENTAL_STATUS.ACTIVE, branchIds || undefined),
       rentalRepository.findUpcomingReturns(7, branchIds || undefined),
-      this.calculateRevenue({}, branchIds),
-      this.calculateRevenue({ createdAt: { $gte: firstDayOfMonth } }, branchIds),
+      this.calculateRevenue(completedRentalsFilter, branchIds),
+      this.calculateRevenue({ ...completedRentalsFilter, updatedAt: { $gte: firstDayOfMonth } }, branchIds),
       this.calculateRevenue(
-        { createdAt: { $gte: firstDayOfLastMonth, $lte: lastDayOfLastMonth } },
+        { ...completedRentalsFilter, updatedAt: { $gte: firstDayOfLastMonth, $lte: lastDayOfLastMonth } },
         branchIds
       ),
+      this.countDresses(branchIds),
+      this.countCustomers(),
     ]);
 
     // Count available dresses
@@ -34,16 +41,19 @@ export class DashboardService {
         availableDresses += await dressRepository.countByBranch(branchId, true);
       }
     } else {
-      availableDresses = await Dress.countDocuments({ isAvailable: true }).exec();
+      availableDresses = await DressModel.countDocuments({ isAvailable: true }).exec();
     }
 
     return {
+      totalRevenue,
+      activeRentals,
+      totalDresses,
+      totalCustomers,
       revenue: {
         total: totalRevenue,
         thisMonth: thisMonthRevenue,
         lastMonth: lastMonthRevenue,
       },
-      activeRentals,
       availableDresses,
       upcomingReturns: {
         count: upcomingRentals.length,
@@ -55,6 +65,85 @@ export class DashboardService {
         })),
       },
     };
+  }
+
+  async getRevenueData(
+    branchIds?: string[] | null,
+    groupBy: "day" | "week" | "month" = "day",
+    startDate?: string,
+    endDate?: string
+  ): Promise<Array<{ date: string; revenue: number; count: number }>> {
+    // Calculate date range - default to last 30 days
+    const end = endDate ? new Date(endDate) : new Date();
+    const start = startDate ? new Date(startDate) : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    // Build pipeline
+    const pipeline: any[] = [];
+
+    // Match completed rentals within date range
+    pipeline.push({
+      $match: {
+        status: RENTAL_STATUS.COMPLETED,
+        updatedAt: { $gte: start, $lte: end },
+      },
+    });
+
+    // Filter by branch if needed
+    if (branchIds && branchIds.length > 0) {
+      pipeline.push(
+        {
+          $lookup: {
+            from: 'dresses',
+            localField: 'dress',
+            foreignField: '_id',
+            as: 'dressInfo',
+          },
+        },
+        { $unwind: '$dressInfo' },
+        {
+          $match: {
+            'dressInfo.branch': { $in: branchIds.map((id) => id) },
+          },
+        }
+      );
+    }
+
+    // Group by date
+    let dateFormat: any;
+    switch (groupBy) {
+      case "month":
+        dateFormat = { $dateToString: { format: "%Y-%m", date: "$updatedAt" } };
+        break;
+      case "week":
+        dateFormat = { $dateToString: { format: "%Y-W%V", date: "$updatedAt" } };
+        break;
+      case "day":
+      default:
+        dateFormat = { $dateToString: { format: "%Y-%m-%d", date: "$updatedAt" } };
+        break;
+    }
+
+    pipeline.push(
+      {
+        $group: {
+          _id: dateFormat,
+          revenue: { $sum: '$rentPrice' },
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: '$_id',
+          revenue: 1,
+          count: 1,
+        },
+      },
+      { $sort: { date: 1 } }
+    );
+
+    const result = await RentalModel.aggregate(pipeline).exec();
+    return result;
   }
 
   async getRevenueByOwner(branchIds?: string[] | null): Promise<RevenueByOwner[]> {
@@ -119,7 +208,7 @@ export class DashboardService {
       { $sort: { totalRevenue: -1 } }
     );
 
-    const result = await Rental.aggregate(pipeline).exec();
+    const result = await RentalModel.aggregate(pipeline).exec();
     return result;
   }
 
@@ -153,13 +242,45 @@ export class DashboardService {
         },
       ];
 
-      const result = await Rental.aggregate(pipeline).exec();
+      const result = await RentalModel.aggregate(pipeline).exec();
       return result.length > 0 ? result[0].total : 0;
     }
 
-    return await rentalRepository.calculateRevenue(filter);
+    const pipeline: any[] = [
+      {
+        $match: filter,
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: '$rentPrice' },
+        },
+      },
+    ];
+
+    const result = await RentalModel.aggregate(pipeline).exec();
+    return result.length > 0 ? result[0].total : 0;
+  }
+
+  private async countDresses(branchIds?: string[] | null): Promise<number> {
+    if (branchIds && branchIds.length > 0) {
+      let total = 0;
+      for (const branchId of branchIds) {
+        total += await dressRepository.countByBranch(branchId);
+      }
+      return total;
+    }
+    return await DressModel.countDocuments({}).exec();
+  }
+
+  private async countCustomers(): Promise<number> {
+    const CustomerModel = (await import('@/models')).CustomerModel;
+    return await CustomerModel.countDocuments({}).exec();
   }
 }
 
 export const dashboardService = new DashboardService();
+
+
+
 

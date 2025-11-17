@@ -1,8 +1,8 @@
-import mongoose, { Schema } from 'mongoose';
+import { Schema } from 'mongoose';
 import { IUser } from '@/types/user.type';
 import { ROLES } from '@/lib/constants';
 
-const userSchema = new Schema<IUser>(
+export const UserSchema = new Schema<IUser>(
   {
     email: {
       type: String,
@@ -43,8 +43,13 @@ const userSchema = new Schema<IUser>(
 );
 
 // Index for faster queries
-userSchema.index({ email: 1 });
-userSchema.index({ role: 1 });
+UserSchema.index({ email: 1 });
+UserSchema.index({ role: 1 });
 
-export const User = mongoose.models.User || mongoose.model<IUser>('User', userSchema);
+
+
+
+
+
+
 

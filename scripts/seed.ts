@@ -9,8 +9,8 @@
  * Usage: npx tsx scripts/seed.ts
  */
 
-import { connectDB, disconnectDB } from '../lib/config/database';
-import { User, Branch, Category } from '../models';
+import { disconnectDB } from '../lib/config/database';
+import { UserModel, BranchModel, CategoryModel } from '../models';
 import { hashPassword } from '../lib/api/utils/password';
 import { ROLES } from '../lib/constants';
 import { IBranch } from '@/types';
@@ -19,14 +19,14 @@ async function seed() {
   try {
     console.log('🌱 Starting database seeding...');
     
-    await connectDB();
+
 
     // Create Super Admin
-    const existingSuperAdmin = await User.findOne({ email: 'admin@example.com' });
+    const existingSuperAdmin = await UserModel.findOne({ email: 'admin@example.com' });
     
     if (!existingSuperAdmin) {
       const hashedPassword = await hashPassword('admin123');
-      await User.create({
+      await UserModel.create({
         email: 'admin@example.com',
         password: hashedPassword,
         name: 'Super Admin',
@@ -44,9 +44,9 @@ async function seed() {
     const createdBranches = [];
 
     for (const name of branchNames) {
-      const existing = await Branch.findOne({ name });
+      const existing = await BranchModel.findOne({ name });
       if (!existing) {
-        const branch: IBranch = await Branch.create({
+        const branch: IBranch = await BranchModel.create({
           name,
           address: `${name} Address, City, Country`,
           phone: `+123456789${createdBranches.length}`,
@@ -61,11 +61,11 @@ async function seed() {
     }
 
     // Create Branch Admin
-    const existingBranchAdmin = await User.findOne({ email: 'branchadmin@example.com' });
+    const existingBranchAdmin = await UserModel.findOne({ email: 'branchadmin@example.com' });
     
     if (!existingBranchAdmin && createdBranches.length > 0) {
       const hashedPassword = await hashPassword('admin123');
-      await User.create({
+      await UserModel.create({
         email: 'branchadmin@example.com',
         password: hashedPassword,
         name: 'Branch Admin',
@@ -88,9 +88,9 @@ async function seed() {
     ];
 
     for (const cat of categoryNames) {
-      const existing = await Category.findOne({ name: cat.name });
+      const existing = await CategoryModel.findOne({ name: cat.name });
       if (!existing) {
-        await Category.create(cat);
+        await CategoryModel.create(cat);
         console.log(`✅ Category created: ${cat.name}`);
       } else {
         console.log(`⏭️  Category already exists: ${cat.name}`);
@@ -115,4 +115,14 @@ async function seed() {
 }
 
 seed();
+
+
+
+
+
+
+
+
+
+
 

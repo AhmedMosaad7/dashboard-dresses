@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 export const createDressSchema = z.object({
+  code: z.preprocess(
+    (val) => (typeof val === 'number' ? String(val) : val),
+    z.string().min(1, 'Dress code is required').trim()
+  ),
   name: z.string().min(1, 'Dress name is required').trim(),
   description: z.string().min(1, 'Description is required').trim(),
   dressOwner: z.string().min(1, 'Dress owner is required').trim(),
@@ -15,6 +19,10 @@ export const createDressSchema = z.object({
 });
 
 export const updateDressSchema = z.object({
+  code: z.preprocess(
+    (val) => (val === undefined ? undefined : (typeof val === 'number' ? String(val) : val)),
+    z.string().min(1, 'Dress code is required').trim().optional()
+  ),
   name: z.string().min(1, 'Dress name cannot be empty').trim().optional(),
   description: z.string().min(1, 'Description cannot be empty').trim().optional(),
   dressOwner: z.string().min(1, 'Dress owner cannot be empty').trim().optional(),
@@ -31,4 +39,12 @@ export const updateDressSchema = z.object({
 
 export type CreateDressInput = z.infer<typeof createDressSchema>;
 export type UpdateDressInput = z.infer<typeof updateDressSchema>;
+
+
+
+
+
+
+
+
 

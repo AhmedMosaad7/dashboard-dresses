@@ -1,63 +1,34 @@
-import { NextRequest } from 'next/server';
-import { connectDB } from '@/lib/config/database';
-import { categoryController } from '@/lib/api/controllers/category.controller';
-import { requireAuth } from '@/lib/api/middleware/auth.middleware';
-import { requirePermission } from '@/lib/api/middleware/permission.middleware';
-import { buildSuccess, handleError } from '@/lib/api/utils/response';
-import { PERMISSIONS } from '@/lib/constants';
+import { NextRequest } from "next/server";
+import { categoryController } from "@/lib/api/controllers/category.controller";
+import { requirePermission } from "@/lib/api/middleware/permission.middleware";
+import { PERMISSIONS } from "@/lib/constants";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await connectDB();
-    
-    const authenticatedRequest = await requireAuth(request);
-    requirePermission(authenticatedRequest.user, PERMISSIONS.CATEGORIES_READ);
-
-    const result = await categoryController.findById(params.id);
-
-    return buildSuccess(result);
-  } catch (error) {
-    return handleError(error);
-  }
+  const { id } = await params;
+  return requirePermission(request, [PERMISSIONS.CATEGORIES_READ], async () => {
+    return await categoryController.getById(id);
+  });
 }
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await connectDB();
-    
-    const authenticatedRequest = await requireAuth(request);
-    requirePermission(authenticatedRequest.user, PERMISSIONS.CATEGORIES_UPDATE);
-
-    const body = await request.json();
-    const result = await categoryController.update(params.id, body);
-
-    return buildSuccess(result);
-  } catch (error) {
-    return handleError(error);
-  }
+  const { id } = await params;
+  return requirePermission(request, [PERMISSIONS.CATEGORIES_UPDATE], async () => {
+    return await categoryController.update(id, request);
+  });
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
-  try {
-    await connectDB();
-    
-    const authenticatedRequest = await requireAuth(request);
-    requirePermission(authenticatedRequest.user, PERMISSIONS.CATEGORIES_DELETE);
-
-    const result = await categoryController.delete(params.id);
-
-    return buildSuccess(result);
-  } catch (error) {
-    return handleError(error);
-  }
+  const { id } = await params;
+  return requirePermission(request, [PERMISSIONS.CATEGORIES_DELETE], async () => {
+    return await categoryController.delete(id);
+  });
 }
-

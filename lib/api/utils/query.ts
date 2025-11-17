@@ -8,9 +8,8 @@ export function parsePaginationParams(searchParams: URLSearchParams): Pagination
     env.pagination.maxLimit,
     Math.max(1, parseInt(searchParams.get('limit') || String(env.pagination.defaultLimit), 10))
   );
-  const skip = (page - 1) * limit;
 
-  return { page, limit, skip };
+  return { page, limit };
 }
 
 export function buildSearchFilter<T>(fields: string[], search?: string): FilterQuery<T> {
@@ -37,4 +36,14 @@ export function parseDate(value: string | null | undefined): Date | undefined {
   const date = new Date(value);
   return isNaN(date.getTime()) ? undefined : date;
 }
+
+
+
+
+
+
+
+
+
+
 

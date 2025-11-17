@@ -1,32 +1,79 @@
-import { FilterQuery } from 'mongoose';
-import { dressRepository } from '../repositories/dress.repository';
-import { branchRepository } from '../repositories/branch.repository';
-import { categoryRepository } from '../repositories/category.repository';
-import { NotFoundError, ValidationError } from '../utils/errors';
-import { IDress, CreateDressDTO, UpdateDressDTO, DressFilters } from '@/types';
-import { buildSearchFilter, parseBoolean } from '../utils/query';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { BaseService } from "./base.service";
+import { dressRepository } from "../repositories/dress.repository";
+import { branchRepository } from "../repositories/branch.repository";
+import { categoryRepository } from "../repositories/category.repository";
+import { NotFoundError, ValidationError } from "../utils/errors";
+import {
+  createDressSchema,
+  updateDressSchema,
+} from "../validations/dress.validator";
+import type { IDress, DressFilters } from "@/types";
+import { buildSearchFilter, parseBoolean } from "../utils/query";
+import { FilterQuery } from "mongoose";
 
-export class DressService {
-  async create(data: CreateDressDTO): Promise<IDress> {
+class DressService extends BaseService {
+  private dressRepository = dressRepository;
+
+  constructor() {
+    super();
+  }
+
+  async create(dressInput: any) {
+    const data = this.validate(createDressSchema, dressInput);
+
+    // Convert code from string to number
+    const code = typeof data.code === 'string' ? parseInt(data.code, 10) : data.code;
+    if (isNaN(code)) {
+      throw new ValidationError("Invalid dress code", [
+        {
+          path: "code",
+          message: "Dress code must be a valid number",
+        },
+      ]);
+    }
+
+    // Check if code already exists
+    const existingDress = await this.dressRepository.findByCode(code);
+    if (existingDress) {
+      throw new ValidationError("Dress code already exists", [
+        {
+          path: "code",
+          message: "A dress with this code already exists. Please use a different code.",
+        },
+      ]);
+    }
+
     // Validate branch exists
-    const branchExists = await branchRepository.exists(data.branch);
-    if (!branchExists) {
-      throw new ValidationError('Invalid branch ID');
+    const branch = await branchRepository.findById(data.branch);
+    if (!branch) {
+      throw new ValidationError("Invalid branch ID", [
+        {
+          path: "branch",
+          message: "Branch not found",
+        },
+      ]);
     }
 
     // Validate category exists
-    const categoryExists = await categoryRepository.exists(data.category);
-    if (!categoryExists) {
-      throw new ValidationError('Invalid category ID');
+    const category = await categoryRepository.findById(data.category);
+    if (!category) {
+      throw new ValidationError("Invalid category ID", [
+        {
+          path: "category",
+          message: "Category not found",
+        },
+      ]);
     }
 
-    return await dressRepository.create(data);
+    const dressData = { ...data, code };
+    return await this.dressRepository.create(dressData);
   }
 
-  async findById(id: string): Promise<IDress> {
-    const dress = await dressRepository.findById(id, true);
+  async findById(id: string) {
+    const dress = await this.dressRepository.findByIdWithPopulate(id);
     if (!dress) {
-      throw new NotFoundError('Dress');
+      throw new NotFoundError("Dress not found");
     }
     return dress;
   }
@@ -39,7 +86,7 @@ export class DressService {
     branchIds?: string[] | null
   ): Promise<{ items: IDress[]; total: number }> {
     const filter: FilterQuery<IDress> = {
-      ...buildSearchFilter<IDress>(['name', 'description', 'dressOwner'], search),
+      ...buildSearchFilter<IDress>(["name", "description", "dressOwner"], search),
     };
 
     // Apply branch filter based on user access
@@ -67,44 +114,98 @@ export class DressService {
       filter.isAvailable = available;
     }
 
-    return await dressRepository.findAll(filter, skip, limit, true);
+    const page = limit > 0 ? Math.floor(skip / limit) + 1 : 1;
+    const result = await this.dressRepository.findAllWithPopulate(filter, {
+      page,
+      limit,
+      sort: "createdAt",
+      order: "desc",
+    });
+
+    return { items: result.data, total: result.total };
   }
 
-  async update(id: string, data: UpdateDressDTO): Promise<IDress> {
+  async update(id: string, dressData: any) {
+    const data = this.validate(updateDressSchema, dressData);
+
+    // Check if dress exists
+    const existingDress = await this.dressRepository.findById(id);
+    if (!existingDress) {
+      throw new NotFoundError("Dress not found");
+    }
+
+    // If code is being updated, validate uniqueness
+    if (data.code !== undefined) {
+      const code = typeof data.code === 'string' ? parseInt(data.code, 10) : data.code;
+      if (isNaN(code)) {
+        throw new ValidationError("Invalid dress code", [
+          {
+            path: "code",
+            message: "Dress code must be a valid number",
+          },
+        ]);
+      }
+
+      // Check if code already exists (excluding current dress)
+      const dressWithCode = await this.dressRepository.findByCode(code, id);
+      if (dressWithCode) {
+        throw new ValidationError("Dress code already exists", [
+          {
+            path: "code",
+            message: "A dress with this code already exists. Please use a different code.",
+          },
+        ]);
+      }
+
+      // Update code in data object
+      const updateData = { ...data, code };
+      Object.assign(data, updateData);
+    }
+
     // Validate branch if provided
     if (data.branch) {
-      const branchExists = await branchRepository.exists(data.branch);
-      if (!branchExists) {
-        throw new ValidationError('Invalid branch ID');
+      const branch = await branchRepository.findById(data.branch);
+      if (!branch) {
+        throw new ValidationError("Invalid branch ID", [
+          {
+            path: "branch",
+            message: "Branch not found",
+          },
+        ]);
       }
     }
 
     // Validate category if provided
     if (data.category) {
-      const categoryExists = await categoryRepository.exists(data.category);
-      if (!categoryExists) {
-        throw new ValidationError('Invalid category ID');
+      const category = await categoryRepository.findById(data.category);
+      if (!category) {
+        throw new ValidationError("Invalid category ID", [
+          {
+            path: "category",
+            message: "Category not found",
+          },
+        ]);
       }
     }
 
-    const dress = await dressRepository.update(id, data);
+    const dress = await this.dressRepository.update(id, data as any);
     if (!dress) {
-      throw new NotFoundError('Dress');
+      throw new NotFoundError("Dress not found");
     }
     return dress;
   }
 
-  async delete(id: string): Promise<void> {
-    const dress = await dressRepository.delete(id);
-    if (!dress) {
-      throw new NotFoundError('Dress');
+  async delete(id: string) {
+    const deleted = await this.dressRepository.delete(id);
+    if (!deleted) {
+      throw new NotFoundError("Dress not found");
     }
+    return { message: "Dress deleted successfully" };
   }
 
-  async findRelated(id: string): Promise<IDress[]> {
-    return await dressRepository.findRelated(id);
+  async findRelated(id: string) {
+    return await this.dressRepository.findRelated(id);
   }
 }
 
 export const dressService = new DressService();
-

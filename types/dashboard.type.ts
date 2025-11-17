@@ -1,12 +1,15 @@
 export interface DashboardStats {
-  revenue: {
+  totalRevenue: number;
+  activeRentals: number;
+  totalDresses: number;
+  totalCustomers: number;
+  revenue?: {
     total: number;
     thisMonth: number;
     lastMonth: number;
   };
-  activeRentals: number;
-  availableDresses: number;
-  upcomingReturns: {
+  availableDresses?: number;
+  upcomingReturns?: {
     count: number;
     rentals: Array<{
       _id: string;
@@ -34,4 +37,8 @@ export interface DashboardFilters {
   startDate?: string;
   endDate?: string;
 }
+
+
+
+
 

@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import { IBranch } from '@/types/branch.type';
 
-const branchSchema = new Schema<IBranch>(
+export const BranchSchema = new Schema<IBranch>(
   {
     name: {
       type: String,
@@ -29,7 +29,11 @@ const branchSchema = new Schema<IBranch>(
 );
 
 // Index for faster queries
-branchSchema.index({ isActive: 1 });
+BranchSchema.index({ isActive: 1 });
 
-export const Branch = mongoose.models.Branch || mongoose.model<IBranch>('Branch', branchSchema);
+
+
+
+
+
 

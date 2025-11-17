@@ -1,7 +1,12 @@
-import mongoose, { Schema } from 'mongoose';
+import { Schema } from 'mongoose';
 
-const dressSchema = new Schema(
+export const DressSchema = new Schema(
   {
+    code: {
+      type: Number,
+      required: [true, 'Dress code is required'],
+      unique: true,
+    },
     name: {
       type: String,
       required: [true, 'Dress name is required'],
@@ -72,10 +77,9 @@ const dressSchema = new Schema(
 );
 
 // Indexes for faster queries
-dressSchema.index({ branch: 1, isAvailable: 1 });
-dressSchema.index({ category: 1 });
-dressSchema.index({ dressOwner: 1 });
-dressSchema.index({ name: 'text', description: 'text' });
+DressSchema.index({ branch: 1, isAvailable: 1 });
+DressSchema.index({ category: 1 });
+DressSchema.index({ dressOwner: 1 });
+DressSchema.index({ name: 'text', description: 'text' });
 
-export const Dress = mongoose.models.Dress || mongoose.model('Dress', dressSchema);
 

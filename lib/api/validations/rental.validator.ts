@@ -10,8 +10,8 @@ export const createRentalSchema = z.object({
   endDate: z.string().or(z.date()).transform((val) => new Date(val)),
   notes: z.string().trim().optional(),
 }).refine(
-  (data) => data.endDate > data.startDate,
-  { message: 'End date must be after start date', path: ['endDate'] }
+  (data) => data.endDate >= data.startDate,
+  { message: 'End date must be after or equal to start date', path: ['endDate'] }
 );
 
 export const updateRentalSchema = z.object({

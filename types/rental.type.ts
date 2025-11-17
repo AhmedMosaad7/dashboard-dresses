@@ -1,11 +1,13 @@
 import { Document } from 'mongoose';
+import { IDress } from './dress.type';
+import { ICustomer } from './customer.type';
 
-export type RentalStatus = 'active' | 'completed' | 'cancelled';
+export type RentalStatus = 'pending' | 'active' | 'completed' | 'cancelled';
 
 export interface IRental extends Document {
   _id: string;
-  dress: string;
-  customer: string;
+  dress: IDress;
+  customer: ICustomer;
   rentPrice: number;
   deposit: number;
   remainingPrice: number;
@@ -68,6 +70,7 @@ export interface RentalFilters {
   status?: string;
   branchId?: string;
   customerId?: string;
+  dressId?: string;
   dateFrom?: string;
   dateTo?: string;
 }

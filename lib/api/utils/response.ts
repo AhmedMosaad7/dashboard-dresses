@@ -88,3 +88,13 @@ export function handleError(error: unknown): NextResponse<ApiErrorResponse> {
   return buildError('An unexpected error occurred', 500);
 }
 
+
+
+
+
+
+
+
+
+
+
