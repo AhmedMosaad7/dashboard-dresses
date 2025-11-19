@@ -258,7 +258,7 @@ npm start
 ## Error Handling
 
 The API uses consistent error handling with appropriate HTTP status codes:
-- `400` - Bad Request (validation errors)
+- `400`npm - Bad Request (validation errors)
 - `401` - Unauthorized (authentication required)
 - `403` - Forbidden (insufficient permissions)
 - `404` - Not Found

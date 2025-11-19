@@ -1,24 +1,46 @@
 /**
  * Database Seeding Script
- * 
+ *
  * This script seeds the database with initial data including:
  * - Super Admin user
  * - Sample branches
  * - Sample categories
- * 
+ *
  * Usage: npx tsx scripts/seed.ts
  */
 
-import { disconnectDB } from '../lib/config/database';
-import { UserModel, BranchModel, CategoryModel } from '../models';
+import path from 'path';
+import { config as loadEnv } from 'dotenv';
+
+loadEnv({
+  path: path.resolve(process.cwd(), '.env.local'),
+  override: true,
+});
+loadEnv();
+
+import mongoose, { Model } from 'mongoose';
+import { connectDB, disconnectDB } from '../lib/config/database';
 import { hashPassword } from '../lib/api/utils/password';
 import { ROLES } from '../lib/constants';
-import { IBranch } from '@/types';
+import { UserSchema } from '@/models/user.schema';
+import { BranchSchema } from '@/models/branch.schema';
+import { CategorySchema } from '@/models/category.schema';
+import type { IBranch } from '@/types/branch.type';
+import type { IUser } from '@/types/user.type';
+import type { ICategory } from '@/types/category.type';
+
+const getOrCreateModel = <T>(name: string, schema: mongoose.Schema<T>): Model<T> => {
+  return (mongoose.models[name] as Model<T>) || mongoose.model<T>(name, schema);
+};
 
 async function seed() {
   try {
     console.log('🌱 Starting database seeding...');
-    
+    await connectDB();
+
+    const UserModel = getOrCreateModel<IUser>('User', UserSchema);
+    const BranchModel = getOrCreateModel<IBranch>('Branch', BranchSchema);
+    const CategoryModel = getOrCreateModel<ICategory>('Category', CategorySchema);
 
 
     // Create Super Admin
@@ -41,7 +63,7 @@ async function seed() {
 
     // Create sample branches
     const branchNames = ['Main Branch', 'Downtown Branch', 'Mall Branch'];
-    const createdBranches = [];
+    const createdBranches: IBranch[] = [];
 
     for (const name of branchNames) {
       const existing = await BranchModel.findOne({ name });
@@ -115,6 +137,7 @@ async function seed() {
 }
 
 seed();
+
 
 
 

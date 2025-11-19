@@ -1,6 +1,11 @@
+const mongodbUri =
+  process.env.MONGODB_URI ||
+  process.env.NEXT_PUBLIC_MONGODB_URI ||
+  'mongodb+srv://mos3addev_db_user:hshZPLTgClS1ftJ4@dressify.bkmpmqm.mongodb.net/?retryWrites=true&w=majority&appName=Dressify';
+
 export const env = {
   mongodb: {
-    uri: process.env.NEXT_PUBLIC_MONGODB_URI || 'mongodb://localhost:27017/dress-rental',
+    uri: mongodbUri,
   },
   auth: {
     nextAuthUrl: process.env.NEXT_PUBLIC_NEXTAUTH_URL || 'http://localhost:3000',
@@ -17,6 +22,7 @@ export const env = {
     defaultLimit: parseInt(process.env.NEXT_PUBLIC_DEFAULT_PAGE_LIMIT || '10', 10),
   },
 };
+
 
 
 
