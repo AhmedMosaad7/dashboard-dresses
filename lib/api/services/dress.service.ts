@@ -81,9 +81,14 @@ class DressService extends BaseService {
     return newDress;
   }
 
-  async findById(id: string) {
+  /**
+   * Find dress by ID or code
+   * Supports both MongoDB ObjectId and numeric dress code
+   */
+  async findById(idOrCode: string) {
     try {
-      const dress = await this.dressRepository.findByIdWithPopulate(id);
+      // Use the new findByIdOrCodeWithPopulate method
+      const dress = await this.dressRepository.findByIdOrCodeWithPopulate(idOrCode);
       if (!dress) {
         throw new NotFoundError("Dress not found");
       }
@@ -92,7 +97,7 @@ class DressService extends BaseService {
       // Fallback: if populate fails due to schema mismatch, try without populate
       // This handles the case where the model hasn't been recompiled yet
       if (error.message?.includes('categories') || error.message?.includes('Cannot populate')) {
-        const dress = await this.dressRepository.findById(id);
+        const dress = await this.dressRepository.findByIdOrCode(idOrCode);
         if (!dress) {
           throw new NotFoundError("Dress not found");
         }
@@ -113,11 +118,15 @@ class DressService extends BaseService {
             : (dressObj as any).category?.toString();
           if (oldCategoryId) {
             categoryIds = [oldCategoryId];
-            // Update the document to use new schema
-            await this.dressRepository.update(id, { 
-              categories: categoryIds,
-              $unset: { category: "" }
-            });
+            // Get the dress ID for update
+            const dressId = (dressObj as any)._id?.toString();
+            if (dressId) {
+              // Update the document to use new schema
+              await this.dressRepository.update(dressId, { 
+                categories: categoryIds,
+                $unset: { category: "" }
+              });
+            }
           }
         }
         
@@ -155,7 +164,7 @@ class DressService extends BaseService {
     branchIds?: string[] | null
   ): Promise<{ items: IDress[]; total: number }> {
     const filter: FilterQuery<IDress> = {
-      ...buildSearchFilter<IDress>(["name", "description", "dressOwner"], search),
+      ...buildSearchFilter<IDress>(["name", "description", "dressOwner" , "code"], search),
     };
 
     // Apply branch filter based on user access

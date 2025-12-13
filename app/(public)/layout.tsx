@@ -100,9 +100,10 @@ export default function PublicLayout({
             <div className="space-y-4">
               <h3 className="font-semibold text-foreground">Contact Us</h3>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p>📍 123 Fashion Street, Cairo, Egypt</p>
-                <p>📞 +20 110 442 1062</p>
-                <p>✉️ mos3addev@gmail.com</p>
+                <p>📍 Wadi Hoff, Cairo, Egypt</p>
+                <a href="tel:+201143418216">📞 +20 114 341 8216</a><br/>
+                <a href="tel:+201127813092">📞 +20 112 781 3092</a>
+                {/* <p>✉️ mos3addev@gmail.com</p> */}
               </div>
             </div>
 
@@ -111,7 +112,7 @@ export default function PublicLayout({
               <h3 className="font-semibold text-foreground">Follow Us</h3>
               <div className="flex gap-4">
                 <a
-                  href="https://www.instagram.com/mennadresses_musaad?igsh=MWk3YXMyMHQ5bWdmeQ=="
+                  href="https://www.instagram.com/mennadresses_musaad"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors"
@@ -131,7 +132,7 @@ export default function PublicLayout({
                   </svg>
                 </a>
                 <a
-                  href="https://wa.me/201104421062"
+                  href="https://wa.me/201143418216"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors"

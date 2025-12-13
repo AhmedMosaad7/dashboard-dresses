@@ -23,11 +23,20 @@ export async function GET(request: NextRequest) {
     }
 
     if (search) {
-      filter.$or = [
+      // Build search conditions
+      const searchConditions = [
         { name: { $regex: search, $options: "i" } },
         { description: { $regex: search, $options: "i" } },
         { color: { $regex: search, $options: "i" } },
       ];
+      
+      // Add code search if the search term is numeric
+      const searchAsNumber = parseInt(search, 10);
+      if (!isNaN(searchAsNumber)) {
+        searchConditions.push({ code: searchAsNumber } as { name?: unknown; description?: unknown; color?: unknown; code?: number });
+      }
+      
+      filter.$or = searchConditions;
     }
 
     const [dresses, total] = await Promise.all([

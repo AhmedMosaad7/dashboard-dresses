@@ -2,6 +2,42 @@ import { NextRequest, NextResponse } from "next/server";
 import { DressModel } from "@/models";
 import { connectDB } from "@/lib/config/database";
 
+/**
+ * Find dress by ID or code
+ * Supports both MongoDB ObjectId and numeric dress code
+ */
+async function findDressByIdOrCode(idOrCode: string) {
+  // Check if it's a valid MongoDB ObjectId
+  const isValidObjectId = /^[0-9a-fA-F]{24}$/.test(idOrCode);
+  
+  let dress = null;
+  
+  if (isValidObjectId) {
+    // Try to find by ID first
+    dress = await DressModel.findById(idOrCode)
+      .populate("categories", "name")
+      .populate("branch", "name")
+      .populate("relatedDresses", "name photos")
+      .select("-costPrice")
+      .lean();
+  }
+  
+  // If not found by ID, try to find by code
+  if (!dress) {
+    const codeNumber = parseInt(idOrCode, 10);
+    if (!isNaN(codeNumber)) {
+      dress = await DressModel.findOne({ code: codeNumber })
+        .populate("categories", "name")
+        .populate("branch", "name")
+        .populate("relatedDresses", "name photos")
+        .select("-costPrice")
+        .lean();
+    }
+  }
+  
+  return dress;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -11,12 +47,7 @@ export async function GET(
 
     const { id } = await params;
 
-    const dress = await DressModel.findById(id)
-      .populate("categories", "name")
-      .populate("branch", "name")
-      .populate("relatedDresses", "name photos")
-      .select("-costPrice") // Exclude cost price
-      .lean();
+    const dress = await findDressByIdOrCode(id);
 
     if (!dress) {
       return NextResponse.json(
@@ -40,7 +71,7 @@ export async function GET(
           _id: { $in: relatedIds },
           isAvailable: true,
         })
-          .select("name photos")
+          .select("code name photos")
           .lean();
         (dress as { relatedDresses: unknown }).relatedDresses = availableRelated;
       } else {

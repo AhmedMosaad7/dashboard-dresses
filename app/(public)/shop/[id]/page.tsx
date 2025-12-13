@@ -14,6 +14,7 @@ interface Category {
 interface RelatedDress {
   _id: string;
   name: string;
+  code: string;
   photos: string[];
 }
 
@@ -24,6 +25,7 @@ interface Dress {
   dressOwner: string;
   color: string;
   size: string;
+  code: string;
   photos: string[];
   categories: Category[];
   branch: { _id: string; name: string };
@@ -265,7 +267,7 @@ export default function DressDetailPage() {
                 <>
                   <Image
                     src={photos[currentPhotoIndex]}
-                    alt={dress.name}
+                    alt={dress.code}
                     fill
                     className="object-cover"
                     priority
@@ -314,7 +316,7 @@ export default function DressDetailPage() {
                   >
                     <Image
                       src={photo}
-                      alt={`${dress.name} ${index + 1}`}
+                      alt={`${dress.code} ${index + 1}`}
                       fill
                       className="object-cover"
                     />
@@ -339,7 +341,7 @@ export default function DressDetailPage() {
                 ))}
               </div>
               <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-2">
-                {dress.name}
+                #{dress.code}
               </h1>
               <p className="text-muted-foreground">
                 {dress.color} • Size {dress.size}
@@ -347,11 +349,11 @@ export default function DressDetailPage() {
             </div>
 
             {/* Description */}
-            <div className="prose prose-gray">
+            {/* <div className="prose prose-gray">
               <p className="text-foreground/80 leading-relaxed">
                 {dress.description}
               </p>
-            </div>
+            </div> */}
 
             {/* Details */}
             <div className="space-y-4 p-6 bg-muted/30 rounded-2xl border border-border">
@@ -385,7 +387,7 @@ export default function DressDetailPage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <a
-                  href={`https://wa.me/201104421062?text=${encodeURIComponent(`Hi! I'm interested in renting the dress: ${dress.name}`)}`}
+                  href={`https://wa.me/201143418216?text=${encodeURIComponent(`Hi! I'm interested in renting the dress: ${dress.code}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 flex items-center justify-center gap-3 px-6 py-4 bg-gradient-to-r from-primary to-accent text-white rounded-xl font-medium hover:opacity-90 transition-opacity"
@@ -394,7 +396,7 @@ export default function DressDetailPage() {
                   Contact Us to Rent
                 </a>
                 <a
-                  href="tel:+201104421062"
+                  href="tel:+201143418216"
                   className="flex items-center justify-center gap-3 px-6 py-4 border border-border rounded-xl font-medium hover:bg-muted/50 transition-colors"
                 >
                   <Phone className="h-5 w-5" />
@@ -626,7 +628,7 @@ export default function DressDetailPage() {
                     {related.photos && related.photos.length > 0 ? (
                       <Image
                         src={related.photos[0]}
-                        alt={related.name}
+                        alt={related.code}
                         fill
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
                       />
@@ -638,7 +640,7 @@ export default function DressDetailPage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                   <p className="mt-3 font-medium text-foreground group-hover:text-primary transition-colors truncate">
-                    {related.name}
+                    #{related.code}
                   </p>
                 </Link>
               ))}

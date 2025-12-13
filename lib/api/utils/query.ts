@@ -17,10 +17,34 @@ export function buildSearchFilter<T>(fields: string[], search?: string): FilterQ
     return {};
   }
 
-  const searchRegex = new RegExp(search.trim(), 'i');
+  const searchTerm = search.trim();
+  const searchRegex = new RegExp(searchTerm, 'i');
+  const searchAsNumber = parseInt(searchTerm, 10);
+  const isNumericSearch = !isNaN(searchAsNumber);
+  
+  // Build search conditions for each field
+  const conditions = fields.map((field) => {
+    // For 'code' field (numeric), use exact number match if search is numeric
+    if (field === 'code' && isNumericSearch) {
+      return { [field]: searchAsNumber };
+    }
+    // For other fields, use regex search
+    return { [field]: searchRegex };
+  }).filter((condition) => {
+    // Filter out code conditions if search is not numeric
+    const key = Object.keys(condition)[0];
+    if (key === 'code' && !isNumericSearch) {
+      return false;
+    }
+    return true;
+  });
+  
+  if (conditions.length === 0) {
+    return {};
+  }
   
   return {
-    $or: fields.map((field) => ({ [field]: searchRegex })),
+    $or: conditions,
   } as FilterQuery<T>;
 }
 

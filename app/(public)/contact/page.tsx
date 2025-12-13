@@ -246,7 +246,7 @@ export default function ContactPage() {
           <div className="grid md:grid-cols-3 gap-6">
             {/* WhatsApp */}
             <a
-              href="https://wa.me/201104421062"
+              href="https://wa.me/201143418216"
               target="_blank"
               rel="noopener noreferrer"
               className="group p-6 bg-white rounded-2xl border border-border hover:border-primary/50 hover:shadow-lg transition-all text-center"
@@ -262,7 +262,7 @@ export default function ContactPage() {
 
             {/* Phone */}
             <a
-              href="tel:+201104421062"
+              href="tel:+201143418216"
               className="group p-6 bg-white rounded-2xl border border-border hover:border-primary/50 hover:shadow-lg transition-all text-center"
             >
               <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
@@ -270,7 +270,7 @@ export default function ContactPage() {
               </div>
               <h3 className="font-semibold mb-2">Call Us</h3>
               <p className="text-sm text-muted-foreground">
-                +20 110 442 1062
+                +20 114 341 8216
               </p>
             </a>
 
@@ -281,7 +281,7 @@ export default function ContactPage() {
               </div>
               <h3 className="font-semibold mb-2">Working Hours</h3>
               <p className="text-sm text-muted-foreground">
-                Daily: 10:00 AM - 10:00 PM
+                Daily: 07:00 PM - 10:00 PM
               </p>
             </div>
           </div>

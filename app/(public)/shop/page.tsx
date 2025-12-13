@@ -14,6 +14,7 @@ interface Dress {
   _id: string;
   name: string;
   description: string;
+  code:string;
   color: string;
   size: string;
   photos: string[];
@@ -392,7 +393,7 @@ export default function ShopPage() {
                           {dress.photos && dress.photos.length > 0 ? (
                             <Image
                               src={dress.photos[0]}
-                              alt={dress.name}
+                              alt={dress.code ?? ''}
                               fill
                               className="object-cover transition-transform duration-500 group-hover:scale-105"
                             />
@@ -411,7 +412,7 @@ export default function ShopPage() {
                         </div>
                         <div className="mt-4 space-y-2">
                           <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
-                            {dress.name}
+                            #{dress.code}
                           </h3>
                           <div className="flex flex-wrap gap-2">
                             {dress.categories?.slice(0, 2).map((cat, idx) => (
