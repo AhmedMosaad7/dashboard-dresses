@@ -10,6 +10,7 @@ import { DressSchema } from "./dress.schema";
 import { DiscountSchema } from "./discount.schema";
 import { CustomerSchema } from "./customer.schema";
 import { RentalSchema } from "./rental.schema";
+import { ReviewSchema } from "./review.schema";
 
 import type { IUser } from "@/types/user.type";
 import type { IBranch } from "@/types/branch.type";
@@ -18,6 +19,7 @@ import type { IDress } from "@/types/dress.type";
 import type { IDiscount } from "@/types/discount.type";
 import type { ICustomer } from "@/types/customer.type";
 import type { IRental } from "@/types/rental.type";
+import type { IReview } from "@/types/review.type";
 
 export interface Models {
   User: Model<IUser>;
@@ -27,6 +29,7 @@ export interface Models {
   Discount: Model<IDiscount>;
   Customer: Model<ICustomer>;
   Rental: Model<IRental>;
+  Review: Model<IReview>;
 }
 
 let models: Models | null = null;
@@ -55,6 +58,7 @@ export const initializeModels = async (): Promise<Models> => {
     Discount: getOrCreateModel<IDiscount>("Discount", DiscountSchema),
     Customer: getOrCreateModel<ICustomer>("Customer", CustomerSchema),
     Rental: getOrCreateModel<IRental>("Rental", RentalSchema),
+    Review: getOrCreateModel<IReview>("Review", ReviewSchema),
   };
 
   return models;
@@ -72,6 +76,7 @@ export const {
   Discount: DiscountModel,
   Customer: CustomerModel,
   Rental: RentalModel,
+  Review: ReviewModel,
 } = allModels;
 
 

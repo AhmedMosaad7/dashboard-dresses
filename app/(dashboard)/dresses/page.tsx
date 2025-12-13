@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useDresses, useDeleteDress } from "@/lib/api/hooks/dresses.hooks";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import { Plus, Edit, Trash2, Eye, ChevronRight, ChevronLeft } from "lucide-react";
+import { Plus, Edit, Trash2, Eye } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
@@ -58,8 +58,6 @@ export default function DressesPage() {
   const totalPages = pagination?.totalPages || 1;
   const hasNext = pagination?.hasNext;
   const hasPrev = pagination?.hasPrev;
-  const start = total === 0 ? 0 : (page - 1) * limit + 1;
-  const end = total === 0 ? 0 : start + dresses.length - 1;
   const isBusy = isLoading || deleteDressMutation.isPending;
   const goToPage = (page: number) => {
     setPage(page);

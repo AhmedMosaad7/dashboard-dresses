@@ -27,13 +27,25 @@ export async function GET(
 
     // Filter related dresses to only show available ones
     if (dress.relatedDresses && Array.isArray(dress.relatedDresses)) {
-      const availableRelated = await DressModel.find({
-        _id: { $in: dress.relatedDresses.map((r: { _id: string }) => r._id) },
-        isAvailable: true,
-      })
-        .select("name photos")
-        .lean();
-      dress.relatedDresses = availableRelated;
+      // Extract IDs from relatedDresses (could be objects or strings)
+      const relatedIds = dress.relatedDresses.map((r: unknown) => {
+        if (typeof r === 'object' && r !== null && '_id' in r) {
+          return (r as { _id: unknown })._id?.toString();
+        }
+        return r?.toString();
+      }).filter(Boolean) as string[];
+      
+      if (relatedIds.length > 0) {
+        const availableRelated = await DressModel.find({
+          _id: { $in: relatedIds },
+          isAvailable: true,
+        })
+          .select("name photos")
+          .lean();
+        (dress as { relatedDresses: unknown }).relatedDresses = availableRelated;
+      } else {
+        (dress as { relatedDresses: unknown[] }).relatedDresses = [];
+      }
     }
 
     return NextResponse.json({

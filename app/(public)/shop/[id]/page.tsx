@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Phone, MessageCircle, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, Phone, MessageCircle, ArrowUpRight, ChevronLeft, ChevronRight, Star, Send, CheckCircle, AlertCircle } from "lucide-react";
 
 interface Category {
   _id: string;
@@ -31,6 +31,20 @@ interface Dress {
   isAvailable: boolean;
 }
 
+interface Review {
+  _id: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+interface ReviewsData {
+  reviews: Review[];
+  averageRating: number;
+  totalReviews: number;
+}
+
 export default function DressDetailPage() {
   const params = useParams();
   const id = params.id as string;
@@ -38,6 +52,20 @@ export default function DressDetailPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  
+  // Reviews state
+  const [reviewsData, setReviewsData] = useState<ReviewsData | null>(null);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  
+  // Review form state
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [reviewPhone, setReviewPhone] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewStep, setReviewStep] = useState<"phone" | "form" | "success">("phone");
+  const [reviewError, setReviewError] = useState("");
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [customerName, setCustomerName] = useState("");
 
   useEffect(() => {
     const fetchDress = async () => {
@@ -57,10 +85,109 @@ export default function DressDetailPage() {
         setIsLoading(false);
       }
     };
+    
+    const fetchReviews = async () => {
+      setReviewsLoading(true);
+      try {
+        const res = await fetch(`/api/public/reviews?dressId=${id}`);
+        const data = await res.json();
+        if (data.success) {
+          setReviewsData(data.data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch reviews:", err);
+      } finally {
+        setReviewsLoading(false);
+      }
+    };
+    
     if(id){
         fetchDress();
+        fetchReviews();
     }
   }, [id]);
+
+  // Check if customer can review
+  const checkCanReview = async () => {
+    setReviewLoading(true);
+    setReviewError("");
+    
+    try {
+      const res = await fetch("/api/public/reviews/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dressId: id, phone: reviewPhone }),
+      });
+      
+      const data = await res.json();
+      
+      if (data.success && data.data.canReview) {
+        setCustomerName(data.data.customerName);
+        setReviewStep("form");
+      } else {
+        setReviewError(data.data?.message || "Cannot submit review");
+      }
+    } catch {
+      setReviewError("Failed to verify phone number");
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  // Submit review
+  const submitReview = async () => {
+    setReviewLoading(true);
+    setReviewError("");
+    
+    try {
+      const res = await fetch("/api/public/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dressId: id,
+          phone: reviewPhone,
+          rating: reviewRating,
+          comment: reviewComment,
+        }),
+      });
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        setReviewStep("success");
+      } else {
+        setReviewError(data.error?.message || "Failed to submit review");
+      }
+    } catch {
+      setReviewError("Failed to submit review");
+    } finally {
+      setReviewLoading(false);
+    }
+  };
+
+  const renderStars = (rating: number, interactive = false, size = "h-5 w-5") => {
+    return (
+      <div className="flex gap-0.5">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type="button"
+            disabled={!interactive}
+            onClick={() => interactive && setReviewRating(star)}
+            className={`${interactive ? "cursor-pointer hover:scale-110" : "cursor-default"} transition-transform`}
+          >
+            <Star
+              className={`${size} ${
+                star <= rating
+                  ? "fill-yellow-400 text-yellow-400"
+                  : "text-muted-foreground/30"
+              }`}
+            />
+          </button>
+        ))}
+      </div>
+    );
+  };
 
   const nextPhoto = () => {
     if (dress?.photos && dress.photos.length > 1) {
@@ -277,6 +404,200 @@ export default function DressDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Reviews Section */}
+        <section className="mt-16 lg:mt-24">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="text-2xl lg:text-3xl font-bold text-foreground">
+                Customer Reviews
+              </h2>
+              {reviewsData && reviewsData.totalReviews > 0 && (
+                <div className="flex items-center gap-2 mt-2">
+                  {renderStars(Math.round(reviewsData.averageRating))}
+                  <span className="text-muted-foreground">
+                    {reviewsData.averageRating} out of 5 ({reviewsData.totalReviews} reviews)
+                  </span>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setShowReviewForm(true);
+                setReviewStep("phone");
+                setReviewError("");
+                setReviewPhone("");
+                setReviewComment("");
+                setReviewRating(5);
+              }}
+              className="px-4 py-2 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors"
+            >
+              Write a Review
+            </button>
+          </div>
+
+          {/* Review Form Modal */}
+          {showReviewForm && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+              <div className="bg-white rounded-2xl max-w-md w-full p-6 relative">
+                <button
+                  onClick={() => setShowReviewForm(false)}
+                  className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+                >
+                  ×
+                </button>
+
+                {reviewStep === "phone" && (
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-semibold">Write a Review</h3>
+                    <p className="text-muted-foreground text-sm">
+                      Enter your phone number to verify you rented this dress.
+                    </p>
+                    
+                    <div>
+                      <label className="text-sm font-medium">Phone Number</label>
+                      <input
+                        type="tel"
+                        value={reviewPhone}
+                        onChange={(e) => setReviewPhone(e.target.value)}
+                        placeholder="Enter your phone number"
+                        className="mt-1 w-full px-4 py-3 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </div>
+
+                    {reviewError && (
+                      <div className="flex items-center gap-2 text-red-600 text-sm">
+                        <AlertCircle className="h-4 w-4" />
+                        {reviewError}
+                      </div>
+                    )}
+
+                    <button
+                      onClick={checkCanReview}
+                      disabled={!reviewPhone.trim() || reviewLoading}
+                      className="w-full py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    >
+                      {reviewLoading ? "Verifying..." : "Continue"}
+                    </button>
+                  </div>
+                )}
+
+                {reviewStep === "form" && (
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-semibold">Write Your Review</h3>
+                    <p className="text-muted-foreground text-sm">
+                      Hi {customerName}! Share your experience with this dress.
+                    </p>
+
+                    <div>
+                      <label className="text-sm font-medium">Rating</label>
+                      <div className="mt-2">
+                        {renderStars(reviewRating, true, "h-8 w-8")}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium">Your Review</label>
+                      <textarea
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Tell us about your experience..."
+                        rows={4}
+                        className="mt-1 w-full px-4 py-3 rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none"
+                      />
+                    </div>
+
+                    {reviewError && (
+                      <div className="flex items-center gap-2 text-red-600 text-sm">
+                        <AlertCircle className="h-4 w-4" />
+                        {reviewError}
+                      </div>
+                    )}
+
+                    <button
+                      onClick={submitReview}
+                      disabled={!reviewComment.trim() || reviewLoading}
+                      className="w-full flex items-center justify-center gap-2 py-3 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    >
+                      {reviewLoading ? (
+                        "Submitting..."
+                      ) : (
+                        <>
+                          <Send className="h-4 w-4" />
+                          Submit Review
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {reviewStep === "success" && (
+                  <div className="text-center space-y-4 py-6">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-green-100 flex items-center justify-center">
+                      <CheckCircle className="h-8 w-8 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-semibold">Thank You!</h3>
+                    <p className="text-muted-foreground">
+                      Your review has been submitted and is pending approval. It will be visible once approved.
+                    </p>
+                    <button
+                      onClick={() => setShowReviewForm(false)}
+                      className="px-6 py-2 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors"
+                    >
+                      Close
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Reviews List */}
+          {reviewsLoading ? (
+            <div className="space-y-4">
+              {[1, 2].map((i) => (
+                <div key={i} className="animate-pulse p-6 bg-muted rounded-2xl">
+                  <div className="h-4 bg-muted-foreground/20 rounded w-1/4 mb-2" />
+                  <div className="h-3 bg-muted-foreground/20 rounded w-3/4" />
+                </div>
+              ))}
+            </div>
+          ) : reviewsData && reviewsData.reviews.length > 0 ? (
+            <div className="space-y-4">
+              {reviewsData.reviews.map((review) => (
+                <div key={review._id} className="p-6 bg-white rounded-2xl border border-border">
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <p className="font-semibold text-foreground">{review.customerName}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                    {renderStars(review.rating)}
+                  </div>
+                  <p className="text-foreground/80">{review.comment}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 bg-muted/30 rounded-2xl border border-dashed border-border">
+              <Star className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+              <h3 className="text-lg font-semibold mb-2">No Reviews Yet</h3>
+              <p className="text-muted-foreground mb-4">
+                Be the first to review this dress!
+              </p>
+              <button
+                onClick={() => {
+                  setShowReviewForm(true);
+                  setReviewStep("phone");
+                }}
+                className="px-4 py-2 bg-primary text-white rounded-xl font-medium hover:bg-primary/90 transition-colors"
+              >
+                Write a Review
+              </button>
+            </div>
+          )}
+        </section>
 
         {/* Related Dresses */}
         {relatedDresses.length > 0 && (

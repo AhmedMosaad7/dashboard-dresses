@@ -15,6 +15,7 @@ import {
   Calendar,
   UserCog,
   Building2,
+  Star,
   X,
 } from "lucide-react";
 import { useEffect } from "react";
@@ -55,6 +56,12 @@ const navItems = [
     title: "Rentals",
     href: "/rentals",
     icon: Calendar,
+    permission: PERMISSIONS.RENTALS_READ,
+  },
+  {
+    title: "Reviews",
+    href: "/reviews",
+    icon: Star,
     permission: PERMISSIONS.RENTALS_READ,
   },
   {
