@@ -118,7 +118,7 @@ export default function RentalsPage() {
     {
       key: "customer",
       label: "Customer",
-      render: (rental:any) => (
+      render: (rental:IRental) => (
         <Link href={`/customers/${rental.customer?._id || rental.customer}`} className="font-medium">
           {typeof rental.customer === "object" ? rental.customer.name : "N/A"}
         </Link>
@@ -127,7 +127,7 @@ export default function RentalsPage() {
     {
       key: "dress",
       label: "Dress",
-      render: (rental:any) => (
+      render: (rental:IRental) => (
         <Link href={`/dresses/${rental.dress?._id || rental.dress}`} className="font-medium">
           {typeof rental.dress === "object" ? rental.dress.name : "N/A"}
         </Link>
@@ -137,36 +137,36 @@ export default function RentalsPage() {
     {
       key: "startDate",
       label: "Start Date",
-      render: (rental:any) => new Date(rental.startDate).toLocaleDateString(),
+      render: (rental:IRental) => new Date(rental.startDate).toLocaleDateString(),
       hideOnMobile: true,
     },
     {
       key: "endDate",
       label: "End Date",
-      render: (rental:any) => new Date(rental.endDate).toLocaleDateString(),
+      render: (rental:IRental) => new Date(rental.endDate).toLocaleDateString(),
     },
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental:any) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental:IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "deposit",
       label: "Deposit",
-      render: (rental:any) => `$${(rental.deposit || 0).toFixed(2)}`,
+      render: (rental:IRental) => `$${(rental.deposit || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "remainingPrice",
       label: "Remaining Price",
-      render: (rental:any) => `$${(rental.remainingPrice || 0).toFixed(2)}`,
+      render: (rental:IRental) => `$${(rental.remainingPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "status",
       label: "Status",
-      render: (rental:any) => (
+      render: (rental:IRental) => (
         <Badge variant={getStatusVariant(rental.status)}>
           {rental.status}
         </Badge>
@@ -279,7 +279,7 @@ export default function RentalsPage() {
         hasPrev={data?.pagination?.hasPrev}
         isLoading={isLoading || cancelRentalMutation.isPending || completeRentalMutation.isPending}
         emptyMessage="No rentals found"
-        mobileCardRender={(rental:any) => (
+        mobileCardRender={(rental:IRental) => (
           <div className="space-y-2">
             <div className="flex items-start justify-between">
               <div>

@@ -75,7 +75,7 @@ export default function CustomerDetailsPage() {
     {
       key: "dress",
       label: "Dress",
-      render: (rental: any) => (
+      render: (rental: IRental) => (
         <Link href={`/dresses/${rental.dress?._id || rental.dress}`} className="font-medium hover:underline">
           {typeof rental.dress === "object" ? rental.dress.name : "N/A"}
         </Link>
@@ -84,24 +84,24 @@ export default function CustomerDetailsPage() {
     {
       key: "startDate",
       label: "Start Date",
-      render: (rental: any) => new Date(rental.startDate).toLocaleDateString(),
+      render: (rental: IRental) => new Date(rental.startDate).toLocaleDateString(),
       hideOnMobile: true,
     },
     {
       key: "endDate",
       label: "End Date",
-      render: (rental: any) => new Date(rental.endDate).toLocaleDateString(),
+      render: (rental: IRental) => new Date(rental.endDate).toLocaleDateString(),
     },
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental: any) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental: IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "status",
       label: "Status",
-      render: (rental: any) => (
+      render: (rental: IRental) => (
         <Badge variant={getStatusVariant(rental.status)}>
           {rental.status}
         </Badge>
@@ -263,7 +263,7 @@ export default function CustomerDetailsPage() {
                 hasPrev={rentalsData?.pagination?.hasPrev}
                 isLoading={isRentalsLoading}
                 emptyMessage="No rental history"
-                mobileCardRender={(rental: any) => (
+                mobileCardRender={(rental: IRental) => (
                   <div className="space-y-2 rounded-lg border p-4">
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-semibold">

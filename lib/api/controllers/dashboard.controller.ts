@@ -15,9 +15,23 @@ class DashboardController extends BaseController {
       // Get user from request (attached by auth middleware)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const user = (request as any).user;
-      const branchIds = getAccessibleBranches(user);
+      let branchIds = getAccessibleBranches(user);
 
-      const stats = await this.dashboardService.getStats(branchIds);
+      // Get query params for filtering
+      const { searchParams } = new URL(request.url);
+      const branchIdFilter = searchParams.get("branchId");
+      const startDate = searchParams.get("startDate") || undefined;
+      const endDate = searchParams.get("endDate") || undefined;
+      const period = searchParams.get("period") || undefined;
+
+      // If a specific branch is requested and user has access to it
+      if (branchIdFilter) {
+        if (!branchIds || branchIds.includes(branchIdFilter)) {
+          branchIds = [branchIdFilter];
+        }
+      }
+
+      const stats = await this.dashboardService.getStats(branchIds, startDate, endDate, period);
       return this.success(stats, "Dashboard stats retrieved successfully");
     });
   }

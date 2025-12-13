@@ -39,9 +39,10 @@ export const initializeModels = async (): Promise<Models> => {
   }
 
   const getOrCreateModel = <T>(name: string, schema: any): Model<T> => {
-    const existingModel = (mongoose.models)[name];
-    if (existingModel) {
-      return existingModel as Model<T>;
+    // Delete existing model to force recompilation with new schema
+    // This ensures schema changes are picked up
+    if ((mongoose.models)[name]) {
+      delete (mongoose.models)[name];
     }
     return mongoose.model<T>(name, schema);
   };

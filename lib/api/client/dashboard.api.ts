@@ -6,6 +6,9 @@ import { PaginatedResponse } from "./categories.api";
 
 export interface DashboardStatsParams {
   branchId?: string;
+  startDate?: string;
+  endDate?: string;
+  period?: 'today' | 'yesterday' | 'week' | 'month' | 'quarter' | 'year';
 }
 
 export interface RevenueParams {
@@ -21,6 +24,9 @@ export const getDashboardStats = async (
   const queryParams: Record<string, any> = {};
 
   if (params?.branchId) queryParams.branchId = params.branchId;
+  if (params?.startDate) queryParams.startDate = params.startDate;
+  if (params?.endDate) queryParams.endDate = params.endDate;
+  if (params?.period) queryParams.period = params.period;
 
   return api.get(
     apiEndpoints.dashboard.stats,

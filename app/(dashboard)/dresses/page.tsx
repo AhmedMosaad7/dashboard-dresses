@@ -10,7 +10,7 @@ import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { useDebounce } from "@/lib/hooks/use-debounce";
 import SearchInput from "@/components/ui/search";
-import { IBranch, ICategory, Role } from "@/types";
+import { IBranch, ICategory, IDress, Role } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
@@ -118,10 +118,10 @@ export default function DressesPage() {
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {dresses.map((dress) => {
               const primaryPhoto = dress.photos?.[0];
-              const categoryName =
-                typeof dress.category === "object"
-                  ? (dress.category as ICategory).name
-                  : dress.category;
+              // Handle multiple categories
+              const categories = Array.isArray((dress as IDress).categories) 
+                ? (dress as IDress).categories 
+                : [];
               const branchName =
                 typeof dress.branch === "object"
                   ? (dress.branch as IBranch).name
@@ -190,8 +190,21 @@ export default function DressesPage() {
                         <span className="font-medium text-foreground">{dress.dressOwner}</span>
                       </div>
                       <div className="flex justify-between gap-2">
-                        <span>Category</span>
-                        <span className="font-medium text-foreground">{categoryName || "—"}</span>
+                        <span>Categories</span>
+                        <div className="flex flex-wrap gap-1 justify-end">
+                          {categories.length > 0 ? (
+                            categories.slice(0, 2).map((cat: ICategory, idx: number) => (
+                              <Badge key={idx} variant="outline" className="text-xs">
+                                {typeof cat === 'object' ? cat.name : cat}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="font-medium text-foreground">—</span>
+                          )}
+                          {categories.length > 2 && (
+                            <Badge variant="outline" className="text-xs">+{categories.length - 2}</Badge>
+                          )}
+                        </div>
                       </div>
                       <div className="flex justify-between gap-2">
                         <span>Branch</span>
@@ -203,7 +216,10 @@ export default function DressesPage() {
                     <div className="text-sm text-muted-foreground">
                       Cost Price:{" "}
                       <span className="font-medium text-foreground">
-                        ${dress.costPrice.toFixed(2)}
+                        {dress.costPrice !== undefined && dress.costPrice !== null 
+                          ? `$${dress.costPrice.toFixed(2)}` 
+                          : "—"
+                        }
                       </span>
                     </div>
                     <div className="flex items-center gap-2">

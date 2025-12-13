@@ -17,13 +17,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { ICategory, UpdateDressDTO } from "@/types";
 
 interface DressFormData {
   name: string;
   code: string | number;
   description: string;
   dressOwner: string;
-  category: string;
+  categories: string[];
   branch: string;
   relatedDresses: string[];
   color: string;
@@ -71,20 +72,24 @@ export default function EditDressPage() {
   const { register, handleSubmit, control, formState: { errors }, reset, setValue, watch, setError } = useForm<DressFormData>({
     defaultValues: {
       relatedDresses: [],
+      categories: [],
     },
   });
 
   const isAvailable = watch("isAvailable");
+  const selectedCategories = watch("categories");
 
   useEffect(() => {
     // Only reset form when dress data, categories, and branches are all loaded
     if (dressData?.data && categoriesData?.data && branchesData?.data) {
       const dress = dressData.data;
       
-      // Get category ID - check if it's an object or already an ID
-      const categoryId = typeof dress.category === "object" 
-        ? (dress.category as any)._id 
-        : dress.category;
+      // Get category IDs - handle array of categories
+      const categoryIds = Array.isArray(dress.categories)
+        ? dress.categories.map((cat: ICategory) => 
+            typeof cat === "object" ? cat._id : cat
+          ).filter(Boolean)
+        : [];
       
       // Get branch ID - check if it's an object or already an ID
       const branchId = typeof dress.branch === "object" 
@@ -92,7 +97,9 @@ export default function EditDressPage() {
         : dress.branch;
       
       // Verify the IDs exist in the loaded data
-      const categoryExists = categoriesData.data.some(cat => cat._id === categoryId);
+      const validCategoryIds = categoryIds.filter((catId: string) => 
+        categoriesData.data.some(cat => cat._id === catId)
+      );
       const branchExists = branchesData.data.some(br => br._id === branchId);
       
       reset({
@@ -100,7 +107,7 @@ export default function EditDressPage() {
         code: dress.code,
         description: dress.description,
         dressOwner: dress.dressOwner,
-        category: categoryExists ? categoryId : "",
+        categories: validCategoryIds,
         branch: branchExists ? branchId : "",
         relatedDresses: Array.isArray(dress.relatedDresses)
           ? dress.relatedDresses
@@ -110,7 +117,7 @@ export default function EditDressPage() {
         color: dress.color,
         size: dress.size,
         rentalPrice: dress.rentalPrice,
-        costPrice: dress.costPrice,
+        costPrice: dress.costPrice ?? "",
         isAvailable: dress.isAvailable,
       });
       setPhotos(dress.photos || []);
@@ -171,13 +178,21 @@ export default function EditDressPage() {
 
   const onSubmit = async (data: DressFormData) => {
     const rentalPriceNumber = typeof data.rentalPrice === "string" ? parseFloat(data.rentalPrice) : data.rentalPrice;
-    const costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
+    
+    // Cost price is optional
+    let costPriceNumber: number | undefined = undefined;
+    if (data.costPrice !== "" && data.costPrice !== undefined) {
+      costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
+      if (isNaN(costPriceNumber)) {
+        costPriceNumber = undefined;
+      }
+    }
 
-    if (isNaN(rentalPriceNumber) || isNaN(costPriceNumber)) {
+    if (isNaN(rentalPriceNumber)) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Rental price and Cost price must be valid numbers.",
+        description: "Rental price must be a valid number.",
       });
       return;
     }
@@ -196,14 +211,25 @@ export default function EditDressPage() {
       }
     }
 
+    // Validate at least one category is selected
+    if (!data.categories || data.categories.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "At least one category is required.",
+      });
+      return;
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { code: _, ...restData } = data;
-    const payload = {
+    const { code: _, costPrice: __, ...restData } = data;
+    const payload: UpdateDressDTO = {
       ...restData,
       ...(codeNumber !== undefined && { code: codeNumber }),
+      categories: data.categories.filter(Boolean),
       relatedDresses: data.relatedDresses?.filter(Boolean) || [],
       rentalPrice: rentalPriceNumber,
-      costPrice: costPriceNumber,
+      ...(costPriceNumber !== undefined ? { costPrice: costPriceNumber } : {}),
       photos,
     };
 
@@ -342,22 +368,61 @@ export default function EditDressPage() {
           
           <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="category">
-                Category <span className="text-destructive">*</span>
+              <Label>
+                Categories <span className="text-destructive">*</span>
               </Label>
-              <select
-                id="category"
-                {...register("category", { required: "Category is required" })}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                disabled={isLoading}
-              >
-                <option value="">Select Category</option>
-                {categoriesData?.data.map((cat) => (
-                  <option key={cat._id} value={cat._id}>{cat.name}</option>
-                ))}
-              </select>
-              {errors.category && (
-                <p className="text-sm text-destructive">{errors.category.message}</p>
+              <div className="flex flex-wrap gap-2 p-3 border rounded-md min-h-[42px] bg-background">
+                {selectedCategories?.length > 0 ? (
+                  selectedCategories.map((catId) => {
+                    const cat = categoriesData?.data.find(c => c._id === catId);
+                    return cat ? (
+                      <span
+                        key={catId}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-sm"
+                      >
+                        {cat.name}
+                        <button
+                          type="button"
+                          onClick={() => setValue("categories", selectedCategories.filter(id => id !== catId))}
+                          className="hover:bg-primary/20 rounded-full p-0.5"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ) : null;
+                  })
+                ) : (
+                  <span className="text-muted-foreground text-sm">Select categories...</span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 max-h-40 overflow-y-auto">
+                {categoriesData?.data.map((cat) => {
+                  const isSelected = selectedCategories?.includes(cat._id);
+                  return (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setValue("categories", selectedCategories.filter(id => id !== cat._id));
+                        } else {
+                          setValue("categories", [...(selectedCategories || []), cat._id]);
+                        }
+                      }}
+                      className={`p-2 text-sm rounded-md border transition-all ${
+                        isSelected 
+                          ? 'border-primary bg-primary/10 text-primary' 
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                      disabled={isLoading}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.categories && (
+                <p className="text-sm text-destructive">{errors.categories.message}</p>
               )}
             </div>
 
@@ -544,16 +609,16 @@ export default function EditDressPage() {
 
             <div className="grid gap-2">
               <Label htmlFor="costPrice">
-                Cost Price <span className="text-destructive">*</span>
+                Cost Price <span className="text-muted-foreground text-xs">(optional)</span>
               </Label>
               <Input
                 id="costPrice"
                 type="number"
                 step="0.01"
+                placeholder="Leave empty if not applicable"
                 {...register("costPrice", { 
-                  required: "Cost price is required",
                   validate: value => {
-                    if (value === "") return "Cost price is required";
+                    if (value === "" || value === undefined) return true;
                     const number = typeof value === "string" ? parseFloat(value) : value;
                     return isNaN(number) || number < 0 ? "Must be a valid positive number" : true;
                   }

@@ -8,14 +8,14 @@ export interface IDress extends Document {
   name: string;
   description: string;
   dressOwner: string;
-  category: ICategory;
+  categories: ICategory[];
   branch: IBranch;
   relatedDresses: string[];
   color: string;
   size: string;
   rentalPrice: number;
   effectiveRentalPrice?: number;
-  costPrice: number;
+  costPrice?: number;
   photos: string[];
   isAvailable: boolean;
   createdAt: Date;
@@ -27,13 +27,13 @@ export interface CreateDressDTO {
   name: string;
   description: string;
   dressOwner: string;
-  category: string;
+  categories: string[];
   branch: string;
   relatedDresses?: string[];
   color: string;
   size: string;
   rentalPrice: number;
-  costPrice: number;
+  costPrice?: number;
   photos?: string[];
 }
 
@@ -42,7 +42,7 @@ export interface UpdateDressDTO {
   code?: number;
   description?: string;
   dressOwner?: string;
-  category?: string;
+  categories?: string[];
   branch?: string;
   relatedDresses?: string[];
   color?: string;
@@ -59,10 +59,10 @@ export interface DressResponseDTO {
   name: string;
   description: string;
   dressOwner: string;
-  category: {
+  categories: Array<{
     _id: string;
     name: string;
-  };
+  }>;
   branch: {
     _id: string;
     name: string;
@@ -75,7 +75,7 @@ export interface DressResponseDTO {
   color: string;
   size: string;
   rentalPrice: number;
-  costPrice: number;
+  costPrice?: number;
   effectiveRentalPrice: number;
   photos: string[];
   isAvailable: boolean;

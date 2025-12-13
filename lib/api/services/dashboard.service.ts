@@ -11,8 +11,63 @@ class DashboardService extends BaseService {
   constructor() {
     super();
   }
-  async getStats(branchIds?: string[] | null): Promise<DashboardStats> {
+  async getStats(
+    branchIds?: string[] | null,
+    startDate?: string,
+    endDate?: string,
+    period?: string
+  ): Promise<DashboardStats> {
     const now = new Date();
+    
+    // Calculate date range based on period or custom dates
+    let filterStartDate: Date | undefined;
+    let filterEndDate: Date | undefined;
+    
+    if (startDate && endDate) {
+      // Custom date range
+      filterStartDate = new Date(startDate);
+      filterEndDate = new Date(endDate);
+      filterEndDate.setHours(23, 59, 59, 999);
+    } else if (period) {
+      filterEndDate = new Date();
+      filterEndDate.setHours(23, 59, 59, 999);
+      
+      switch (period) {
+        case 'today':
+          filterStartDate = new Date();
+          filterStartDate.setHours(0, 0, 0, 0);
+          break;
+        case 'yesterday':
+          filterStartDate = new Date();
+          filterStartDate.setDate(filterStartDate.getDate() - 1);
+          filterStartDate.setHours(0, 0, 0, 0);
+          filterEndDate = new Date();
+          filterEndDate.setDate(filterEndDate.getDate() - 1);
+          filterEndDate.setHours(23, 59, 59, 999);
+          break;
+        case 'week':
+          filterStartDate = new Date();
+          filterStartDate.setDate(filterStartDate.getDate() - 7);
+          filterStartDate.setHours(0, 0, 0, 0);
+          break;
+        case 'month':
+          filterStartDate = new Date();
+          filterStartDate.setMonth(filterStartDate.getMonth() - 1);
+          filterStartDate.setHours(0, 0, 0, 0);
+          break;
+        case 'quarter':
+          filterStartDate = new Date();
+          filterStartDate.setMonth(filterStartDate.getMonth() - 3);
+          filterStartDate.setHours(0, 0, 0, 0);
+          break;
+        case 'year':
+          filterStartDate = new Date();
+          filterStartDate.setFullYear(filterStartDate.getFullYear() - 1);
+          filterStartDate.setHours(0, 0, 0, 0);
+          break;
+      }
+    }
+    
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const firstDayOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastDayOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
@@ -20,14 +75,19 @@ class DashboardService extends BaseService {
     // Build filter for completed rentals
     const completedRentalsFilter: any = { status: RENTAL_STATUS.COMPLETED };
     
+    // Add date filter if specified
+    if (filterStartDate && filterEndDate) {
+      completedRentalsFilter.updatedAt = { $gte: filterStartDate, $lte: filterEndDate };
+    }
+    
     // Get all data
     const [activeRentals, upcomingRentals, totalRevenue, thisMonthRevenue, lastMonthRevenue, totalDresses, totalCustomers] = await Promise.all([
       rentalRepository.countByStatus(RENTAL_STATUS.ACTIVE, branchIds || undefined),
       rentalRepository.findUpcomingReturns(7, branchIds || undefined),
       this.calculateRevenue(completedRentalsFilter, branchIds),
-      this.calculateRevenue({ ...completedRentalsFilter, updatedAt: { $gte: firstDayOfMonth } }, branchIds),
+      this.calculateRevenue({ status: RENTAL_STATUS.COMPLETED, updatedAt: { $gte: firstDayOfMonth } }, branchIds),
       this.calculateRevenue(
-        { ...completedRentalsFilter, updatedAt: { $gte: firstDayOfLastMonth, $lte: lastDayOfLastMonth } },
+        { status: RENTAL_STATUS.COMPLETED, updatedAt: { $gte: firstDayOfLastMonth, $lte: lastDayOfLastMonth } },
         branchIds
       ),
       this.countDresses(branchIds),

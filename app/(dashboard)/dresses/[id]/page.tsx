@@ -17,7 +17,7 @@ import { IRental } from "@/types/rental.type";
 import { useSession } from "next-auth/react";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
-import { Role } from "@/types";
+import { ICategory, Role } from "@/types";
 import { LoadingSpinner } from "@/components/loading-spinner";
 
 export default function DressDetailsPage() {
@@ -59,7 +59,7 @@ export default function DressDetailsPage() {
     {
       key: "customer",
       label: "Customer",
-      render: (rental: any) => (
+      render: (rental: IRental) => (
         <Link href={`/customers/${rental.customer?._id || rental.customer}`} className="font-medium hover:underline">
           {typeof rental.customer === "object" ? rental.customer.name : "N/A"}
         </Link>
@@ -68,24 +68,24 @@ export default function DressDetailsPage() {
     {
       key: "startDate",
       label: "Start Date",
-      render: (rental: any) => new Date(rental.startDate).toLocaleDateString(),
+      render: (rental: IRental) => new Date(rental.startDate).toLocaleDateString(),
       hideOnMobile: true,
     },
     {
       key: "endDate",
       label: "End Date",
-      render: (rental: any) => new Date(rental.endDate).toLocaleDateString(),
+      render: (rental: IRental) => new Date(rental.endDate).toLocaleDateString(),
     },
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental: any) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental: IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "status",
       label: "Status",
-      render: (rental: any) => {
+      render: (rental: IRental) => {
         const statusVariant = rental.status === "active" ? "default" : rental.status === "completed" ? "secondary" : "outline";
         return <Badge variant={statusVariant}>{rental.status}</Badge>;
       },
@@ -229,10 +229,18 @@ export default function DressDetailsPage() {
                   <p className="mt-1 font-medium">{dress.dressOwner}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Category</p>
-                  <p className="mt-1 font-medium">
-                    {typeof dress.category === "object" ? (dress.category as any).name : dress.category}
-                  </p>
+                  <p className="text-sm text-muted-foreground">Categories</p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {Array.isArray(dress.categories) && dress.categories.length > 0 ? (
+                      dress.categories.map((cat: ICategory, index: number) => (
+                        <Badge key={index} variant="secondary">
+                          {typeof cat === "object" ? cat.name : cat}
+                        </Badge>
+                      ))
+                    ) : (
+                      <span className="text-muted-foreground">No categories</span>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -281,7 +289,10 @@ export default function DressDetailsPage() {
               <div>
                 <p className="text-sm text-muted-foreground">Cost Price</p>
                 <p className="mt-1 text-2xl font-bold">
-                  ${dress.costPrice.toFixed(2)}
+                  {dress.costPrice !== undefined && dress.costPrice !== null 
+                    ? `$${dress.costPrice.toFixed(2)}` 
+                    : <span className="text-muted-foreground text-lg">Not set</span>
+                  }
                 </p>
               </div>
             </div>
@@ -358,7 +369,7 @@ export default function DressDetailsPage() {
           hasPrev={rentalsData?.pagination?.hasPrev}
           isLoading={isRentalsLoading}
           emptyMessage="No rental history"
-          mobileCardRender={(rental: any) => (
+          mobileCardRender={(rental: IRental) => (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="font-semibold">

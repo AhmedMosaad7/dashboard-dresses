@@ -22,10 +22,12 @@ export const DressSchema = new Schema(
       required: [true, 'Dress owner is required'],
       trim: true,
     },
-    category: {
-      type: Schema.Types.ObjectId,
-      ref: 'Category',
-      required: [true, 'Category is required'],
+    categories: {
+      type: [{
+        type: Schema.Types.ObjectId,
+        ref: 'Category',
+      }],
+      default: [],
     },
     branch: {
       type: Schema.Types.ObjectId,
@@ -58,7 +60,6 @@ export const DressSchema = new Schema(
     },
     costPrice: {
       type: Number,
-      required: [true, 'Cost price is required'],
       min: [0, 'Cost price must be positive'],
     },
     photos: [
@@ -78,7 +79,7 @@ export const DressSchema = new Schema(
 
 // Indexes for faster queries
 DressSchema.index({ branch: 1, isAvailable: 1 });
-DressSchema.index({ category: 1 });
+DressSchema.index({ categories: 1 });
 DressSchema.index({ dressOwner: 1 });
 DressSchema.index({ name: 'text', description: 'text' });
 

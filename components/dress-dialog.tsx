@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { useCreateDress, useUpdateDress } from "@/lib/api/hooks/dresses.hooks";
-import { IDress } from "@/types/dress.type";
+import { IDress, CreateDressDTO, UpdateDressDTO } from "@/types/dress.type";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useCategories } from "@/lib/api/hooks/categories.hooks";
@@ -27,7 +27,7 @@ interface DressFormData {
   code: number;
   description: string;
   dressOwner: string;
-  category: string;
+  categories: string[];
   branch: string;
   color: string;
   size: string;
@@ -48,7 +48,9 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
       name: dress?.name || "",
       description: dress?.description || "",
       dressOwner: dress?.dressOwner || "",
-      category: dress?.category?._id || "",
+      categories: Array.isArray(dress?.categories) 
+        ? dress.categories.map((c: any) => typeof c === 'object' ? c._id : c).filter(Boolean)
+        : [],
       branch: dress?.branch?._id || "",
       color: dress?.color || "",
       size: dress?.size || "",
@@ -59,6 +61,7 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
   });
 
   const isAvailable = watch("isAvailable");
+  const selectedCategories = watch("categories");
 
   useEffect(() => {
     if (open) {
@@ -66,7 +69,9 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
         name: dress?.name || "",
         description: dress?.description || "",
         dressOwner: dress?.dressOwner || "",
-        category: dress?.category?._id || "",
+        categories: Array.isArray((dress as any)?.categories) 
+          ? (dress as any).categories.map((c: any) => typeof c === 'object' ? c._id : c).filter(Boolean)
+          : [],
         branch: dress?.branch?._id || "",
         color: dress?.color || "",
         size: dress?.size || "",
@@ -80,36 +85,64 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
   const isLoading = createMutation.isPending || updateMutation.isPending;
 
   const onSubmit = async (data: DressFormData) => {
-    // Make sure prices are numbers: convert from input string to number
+    // Make sure rental price is a number
     const rentalPriceNumber = typeof data.rentalPrice === "string" ? parseFloat(data.rentalPrice) : data.rentalPrice;
-    const costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
 
-    // Extra guard: if they're not valid numbers, set to 0 or handle error
-    if (isNaN(rentalPriceNumber) || isNaN(costPriceNumber)) {
+    // Cost price is optional
+    let costPriceNumber: number | undefined = undefined;
+    if (data.costPrice !== "" && data.costPrice !== undefined) {
+      costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
+      if (isNaN(costPriceNumber)) {
+        costPriceNumber = undefined;
+      }
+    }
+
+    if (isNaN(rentalPriceNumber)) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Rental price and Cost price must be valid numbers.",
+        description: "Rental price must be a valid number.",
+      });
+      return;
+    }
+
+    // Validate at least one category is selected
+    if (!data.categories || data.categories.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "At least one category is required.",
       });
       return;
     }
 
     // Prepare submission object with correct types
-    const payload = {
-      ...data,
-      rentalPrice: rentalPriceNumber,
-      costPrice: costPriceNumber,
-    };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { costPrice: _, ...restData } = data;
+    const payload = dress?._id 
+      ? ({
+          ...restData,
+          categories: data.categories.filter(Boolean),
+          rentalPrice: rentalPriceNumber,
+          ...(costPriceNumber !== undefined && { costPrice: costPriceNumber }),
+        } as UpdateDressDTO)
+      : ({
+          ...restData,
+          code: typeof data.code === 'string' ? parseInt(data.code, 10) : data.code,
+          categories: data.categories.filter(Boolean),
+          rentalPrice: rentalPriceNumber,
+          ...(costPriceNumber !== undefined && { costPrice: costPriceNumber }),
+        } as CreateDressDTO);
 
     try {
       if (dress?._id) {
-        await updateMutation.mutateAsync({ id: dress._id, data: payload });
+        await updateMutation.mutateAsync({ id: dress._id, data: payload as UpdateDressDTO });
         toast({
           title: "Success",
           description: "Dress updated successfully",
         });
       } else {
-        await createMutation.mutateAsync(payload);
+        await createMutation.mutateAsync(payload as CreateDressDTO);
         toast({
           title: "Success",
           description: "Dress created successfully",
@@ -167,24 +200,63 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="category">
-                  Category <span className="text-destructive">*</span>
+                <Label>
+                  Categories <span className="text-destructive">*</span>
                 </Label>
-                <select
-                  id="category"
-                  {...register("category", { required: "Category is required" })}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  disabled={isLoading}
-                >
-                  <option value="">Select Category</option>
-                  {categoriesData?.data.map((cat) => (
-                    <option key={cat._id} value={cat._id}>{cat.name}</option>
-                  ))}
-                </select>
-                {errors.category && (
-                  <p className="text-sm text-destructive">{errors.category.message}</p>
+                <div className="flex flex-wrap gap-2 p-2 border rounded-md min-h-[40px] bg-background">
+                  {selectedCategories?.length > 0 ? (
+                    selectedCategories.map((catId) => {
+                      const cat = categoriesData?.data.find(c => c._id === catId);
+                      return cat ? (
+                        <span
+                          key={catId}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 bg-primary/10 text-primary rounded text-xs"
+                        >
+                          {cat.name}
+                          <button
+                            type="button"
+                            onClick={() => setValue("categories", selectedCategories.filter(id => id !== catId))}
+                            className="hover:bg-primary/20 rounded-full"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ) : null;
+                    })
+                  ) : (
+                    <span className="text-muted-foreground text-sm">Select categories...</span>
+                  )}
+                </div>
+                <div className="grid grid-cols-3 gap-1 max-h-32 overflow-y-auto">
+                  {categoriesData?.data.map((cat) => {
+                    const isSelected = selectedCategories?.includes(cat._id);
+                    return (
+                      <button
+                        key={cat._id}
+                        type="button"
+                        onClick={() => {
+                          if (isSelected) {
+                            setValue("categories", selectedCategories.filter(id => id !== cat._id));
+                          } else {
+                            setValue("categories", [...(selectedCategories || []), cat._id]);
+                          }
+                        }}
+                        className={`p-1.5 text-xs rounded border transition-all ${
+                          isSelected 
+                            ? 'border-primary bg-primary/10 text-primary' 
+                            : 'border-border hover:border-primary/50'
+                        }`}
+                        disabled={isLoading}
+                      >
+                        {cat.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                {errors.categories && (
+                  <p className="text-sm text-destructive">{errors.categories.message}</p>
                 )}
               </div>
 
@@ -284,17 +356,17 @@ export function DressDialog({ open, onOpenChange, dress, onSuccess }: DressDialo
 
               <div className="grid gap-2">
                 <Label htmlFor="costPrice">
-                  Cost Price <span className="text-destructive">*</span>
+                  Cost Price <span className="text-muted-foreground text-xs">(optional)</span>
                 </Label>
                 <Input
                   id="costPrice"
                   type="number"
                   step="0.01"
+                  placeholder="Leave empty if not applicable"
                   {...register("costPrice", { 
-                    required: "Cost price is required",
                     min: { value: 0, message: "Price must be positive" },
                     validate: value => {
-                      if (value === "") return "Cost price is required";
+                      if (value === "" || value === undefined) return true;
                       const number = typeof value === "string" ? parseFloat(value) : value;
                       return isNaN(number) ? "Must be a valid number" : true;
                     }

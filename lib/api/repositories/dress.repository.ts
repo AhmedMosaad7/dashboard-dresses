@@ -11,7 +11,7 @@ class DressRepository extends BaseRepository<any> {
   }
 
   async findByIdWithPopulate(id: string): Promise<IDress | null> {
-    return await super.findById(id, ["category", "branch", "relatedDresses"]);
+    return await super.findById(id, ["categories", "branch", "relatedDresses"]);
   }
 
   async findAllWithPopulate(
@@ -20,7 +20,7 @@ class DressRepository extends BaseRepository<any> {
   ) {
     return await super.findAll(filter, {
       ...options,
-      populate: ["category", "branch"],
+      populate: ["categories", "branch"],
     });
   }
 

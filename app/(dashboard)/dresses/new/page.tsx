@@ -15,13 +15,14 @@ import { useBranches } from "@/lib/api/hooks/branches.hooks";
 import { ArrowLeft, Upload, X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import { CreateDressDTO } from "@/types";
 
 interface DressFormData {
   name: string;
   code: string | number;
   description: string;
   dressOwner: string;
-  category: string;
+  categories: string[];
   branch: string;
   relatedDresses: string[];
   color: string;
@@ -62,13 +63,13 @@ export default function NewDressPage() {
     return dressesData.data;
   }, [dressesData]);
   
-  const { register, handleSubmit, control, formState: { errors }, setError } = useForm<DressFormData>({
+  const { register, handleSubmit, control, formState: { errors }, setError, watch, setValue } = useForm<DressFormData>({
     defaultValues: {
       name: "",
       code: "",
       description: "",
       dressOwner: "",
-      category: "",
+      categories: [],
       branch: "",
       relatedDresses: [],
       color: "",
@@ -77,6 +78,8 @@ export default function NewDressPage() {
       costPrice: "",
     }
   });
+
+  const selectedCategories = watch("categories");
 
   const isLoading = createMutation.isPending || uploading;
 
@@ -132,13 +135,21 @@ export default function NewDressPage() {
 
   const onSubmit = async (data: DressFormData) => {
     const rentalPriceNumber = typeof data.rentalPrice === "string" ? parseFloat(data.rentalPrice) : data.rentalPrice;
-    const costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
+    
+    // Cost price is optional
+    let costPriceNumber: number | undefined = undefined;
+    if (data.costPrice !== "" && data.costPrice !== undefined) {
+      costPriceNumber = typeof data.costPrice === "string" ? parseFloat(data.costPrice) : data.costPrice;
+      if (isNaN(costPriceNumber)) {
+        costPriceNumber = undefined;
+      }
+    }
 
-    if (isNaN(rentalPriceNumber) || isNaN(costPriceNumber)) {
+    if (isNaN(rentalPriceNumber)) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Rental price and Cost price must be valid numbers.",
+        description: "Rental price must be a valid number.",
       });
       return;
     }
@@ -154,12 +165,25 @@ export default function NewDressPage() {
       return;
     }
 
-    const payload = {
-      ...data,
+    // Validate at least one category is selected
+    if (!data.categories || data.categories.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "At least one category is required.",
+      });
+      return;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { costPrice: _, ...restData } = data;
+    const payload: CreateDressDTO = {
+      ...restData,
       code: codeNumber,
+      categories: data.categories.filter(Boolean),
       relatedDresses: data.relatedDresses?.filter(Boolean) || [],
       rentalPrice: rentalPriceNumber,
-      costPrice: costPriceNumber,
+      ...(costPriceNumber !== undefined && { costPrice: costPriceNumber }),
       photos,
     };
 
@@ -293,22 +317,61 @@ export default function NewDressPage() {
           
           <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="category">
-                Category <span className="text-destructive">*</span>
+              <Label>
+                Categories <span className="text-destructive">*</span>
               </Label>
-              <select
-                id="category"
-                {...register("category", { required: "Category is required" })}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                disabled={isLoading}
-              >
-                <option value="">Select Category</option>
-                {categoriesData?.data.map((cat) => (
-                  <option key={cat._id} value={cat._id}>{cat.name}</option>
-                ))}
-              </select>
-              {errors.category && (
-                <p className="text-sm text-destructive">{errors.category.message}</p>
+              <div className="flex flex-wrap gap-2 p-3 border rounded-md min-h-[42px] bg-background">
+                {selectedCategories?.length > 0 ? (
+                  selectedCategories.map((catId) => {
+                    const cat = categoriesData?.data.find(c => c._id === catId);
+                    return cat ? (
+                      <span
+                        key={catId}
+                        className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-sm"
+                      >
+                        {cat.name}
+                        <button
+                          type="button"
+                          onClick={() => setValue("categories", selectedCategories.filter(id => id !== catId))}
+                          className="hover:bg-primary/20 rounded-full p-0.5"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ) : null;
+                  })
+                ) : (
+                  <span className="text-muted-foreground text-sm">Select categories...</span>
+                )}
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2 max-h-40 overflow-y-auto">
+                {categoriesData?.data.map((cat) => {
+                  const isSelected = selectedCategories?.includes(cat._id);
+                  return (
+                    <button
+                      key={cat._id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          setValue("categories", selectedCategories.filter(id => id !== cat._id));
+                        } else {
+                          setValue("categories", [...(selectedCategories || []), cat._id]);
+                        }
+                      }}
+                      className={`p-2 text-sm rounded-md border transition-all ${
+                        isSelected 
+                          ? 'border-primary bg-primary/10 text-primary' 
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                      disabled={isLoading}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </div>
+              {errors.categories && (
+                <p className="text-sm text-destructive">{errors.categories.message}</p>
               )}
             </div>
 
@@ -481,16 +544,16 @@ export default function NewDressPage() {
 
             <div className="grid gap-2">
               <Label htmlFor="costPrice">
-                Cost Price <span className="text-destructive">*</span>
+                Cost Price <span className="text-muted-foreground text-xs">(optional)</span>
               </Label>
               <Input
                 id="costPrice"
                 type="number"
                 step="0.01"
+                placeholder="Leave empty if not applicable"
                 {...register("costPrice", { 
-                  required: "Cost price is required",
                   validate: value => {
-                    if (value === "") return "Cost price is required";
+                    if (value === "" || value === undefined) return true;
                     const number = typeof value === "string" ? parseFloat(value) : value;
                     return isNaN(number) || number < 0 ? "Must be a valid positive number" : true;
                   }
