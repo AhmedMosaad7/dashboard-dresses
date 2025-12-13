@@ -24,6 +24,8 @@ interface BranchFormData {
   address: string;
   phone: string;
   isActive: boolean;
+  latitude: string;
+  longitude: string;
 }
 
 export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDialogProps) {
@@ -36,6 +38,8 @@ export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDi
       address: branch?.address || "",
       phone: branch?.phone || "",
       isActive: branch?.isActive ?? true,
+      latitude: branch?.latitude?.toString() || "",
+      longitude: branch?.longitude?.toString() || "",
     }
   });
 
@@ -48,6 +52,8 @@ export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDi
         address: branch?.address || "",
         phone: branch?.phone || "",
         isActive: branch?.isActive ?? true,
+        latitude: branch?.latitude?.toString() || "",
+        longitude: branch?.longitude?.toString() || "",
       });
     }
   }, [open, branch, reset]);
@@ -55,15 +61,37 @@ export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDi
   const isLoading = createMutation.isPending || updateMutation.isPending;
 
   const onSubmit = async (data: BranchFormData) => {
+    // Convert lat/lng to numbers if provided
+    const payload: any = {
+      name: data.name,
+      address: data.address,
+      phone: data.phone,
+      isActive: data.isActive,
+    };
+
+    if (data.latitude && data.latitude.trim() !== "") {
+      const lat = parseFloat(data.latitude);
+      if (!isNaN(lat) && lat >= -90 && lat <= 90) {
+        payload.latitude = lat;
+      }
+    }
+
+    if (data.longitude && data.longitude.trim() !== "") {
+      const lng = parseFloat(data.longitude);
+      if (!isNaN(lng) && lng >= -180 && lng <= 180) {
+        payload.longitude = lng;
+      }
+    }
+
     try {
       if (branch?._id) {
-        await updateMutation.mutateAsync({ id: branch._id, data });
+        await updateMutation.mutateAsync({ id: branch._id, data: payload });
         toast({
           title: "Success",
           description: "Branch updated successfully",
         });
       } else {
-        await createMutation.mutateAsync(data);
+        await createMutation.mutateAsync(payload);
         toast({
           title: "Success",
           description: "Branch created successfully",
@@ -82,7 +110,7 @@ export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>{branch ? "Edit Branch" : "Create Branch"}</DialogTitle>
           <DialogDescription>
@@ -133,6 +161,62 @@ export function BranchDialog({ open, onOpenChange, branch, onSuccess }: BranchDi
                 <p className="text-sm text-destructive">{errors.phone.message}</p>
               )}
             </div>
+            {/* Location Coordinates */}
+            <div className="border-t pt-4 mt-2">
+              <p className="text-sm font-medium mb-3">Location Coordinates <span className="text-muted-foreground font-normal">(optional)</span></p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="latitude">Latitude</Label>
+                  <Input
+                    id="latitude"
+                    type="number"
+                    step="any"
+                    placeholder="e.g. 30.0444"
+                    {...register("latitude", {
+                      validate: (value) => {
+                        if (!value || value.trim() === "") return true;
+                        const num = parseFloat(value);
+                        if (isNaN(num)) return "Must be a valid number";
+                        if (num < -90 || num > 90) return "Must be between -90 and 90";
+                        return true;
+                      }
+                    })}
+                    className={errors.latitude ? "border-destructive" : ""}
+                    disabled={isLoading}
+                  />
+                  {errors.latitude && (
+                    <p className="text-sm text-destructive">{errors.latitude.message}</p>
+                  )}
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="longitude">Longitude</Label>
+                  <Input
+                    id="longitude"
+                    type="number"
+                    step="any"
+                    placeholder="e.g. 31.2357"
+                    {...register("longitude", {
+                      validate: (value) => {
+                        if (!value || value.trim() === "") return true;
+                        const num = parseFloat(value);
+                        if (isNaN(num)) return "Must be a valid number";
+                        if (num < -180 || num > 180) return "Must be between -180 and 180";
+                        return true;
+                      }
+                    })}
+                    className={errors.longitude ? "border-destructive" : ""}
+                    disabled={isLoading}
+                  />
+                  {errors.longitude && (
+                    <p className="text-sm text-destructive">{errors.longitude.message}</p>
+                  )}
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                You can get coordinates from Google Maps by right-clicking on a location.
+              </p>
+            </div>
+
             {branch && (
               <div className="flex items-center space-x-2">
                 <Checkbox

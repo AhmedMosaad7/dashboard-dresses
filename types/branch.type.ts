@@ -6,6 +6,8 @@ export interface IBranch extends Document {
   address: string;
   phone: string;
   isActive: boolean;
+  latitude?: number;
+  longitude?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -14,6 +16,8 @@ export interface CreateBranchDTO {
   name: string;
   address: string;
   phone: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface UpdateBranchDTO {
@@ -21,6 +25,8 @@ export interface UpdateBranchDTO {
   address?: string;
   phone?: string;
   isActive?: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface BranchResponseDTO {
@@ -29,6 +35,8 @@ export interface BranchResponseDTO {
   address: string;
   phone: string;
   isActive: boolean;
+  latitude?: number;
+  longitude?: number;
   createdAt: Date;
   updatedAt: Date;
 }
