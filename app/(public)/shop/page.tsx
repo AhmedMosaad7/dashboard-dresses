@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, Filter, X, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { Search, Filter, X, ChevronLeft, ChevronRight, Sparkles, Percent, XCircle } from "lucide-react";
 
 interface Category {
   _id: string;
@@ -30,6 +30,16 @@ interface PaginationInfo {
   hasPrev: boolean;
 }
 
+interface Discount {
+  _id: string;
+  type: string;
+  value: number;
+  applyTo: string;
+  targetName: string | null;
+  endDate: string;
+  displayText: string;
+}
+
 export default function ShopPage() {
   const [dresses, setDresses] = useState<Dress[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -40,6 +50,11 @@ export default function ShopPage() {
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
+  
+  // Discount banner state
+  const [discounts, setDiscounts] = useState<Discount[]>([]);
+  const [currentDiscountIndex, setCurrentDiscountIndex] = useState(0);
+  const [showDiscountBanner, setShowDiscountBanner] = useState(true);
 
   // Debounce search
   useEffect(() => {
@@ -65,6 +80,32 @@ export default function ShopPage() {
     };
     fetchCategories();
   }, []);
+
+  // Fetch active discounts
+  useEffect(() => {
+    const fetchDiscounts = async () => {
+      try {
+        const res = await fetch("/api/public/discounts");
+        const data = await res.json();
+        if (data.success && data.data.length > 0) {
+          setDiscounts(data.data);
+        }
+      } catch (error) {
+        console.error("Failed to fetch discounts:", error);
+      }
+    };
+    fetchDiscounts();
+  }, []);
+
+  // Auto-rotate discounts if multiple exist
+  useEffect(() => {
+    if (discounts.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentDiscountIndex((prev) => (prev + 1) % discounts.length);
+      }, 5000); // Change every 5 seconds
+      return () => clearInterval(interval);
+    }
+  }, [discounts.length]);
 
   // Fetch dresses
   useEffect(() => {
@@ -132,6 +173,96 @@ export default function ShopPage() {
           </p>
         </div>
       </section>
+
+      {/* Discount Banner */}
+      {showDiscountBanner && discounts.length > 0 && (
+        <section className="relative bg-gradient-to-r from-primary via-accent to-primary py-5 text-white overflow-hidden">
+          {/* Animated background pattern */}
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute top-0 left-0 w-64 h-64 bg-white rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+            <div className="absolute bottom-0 right-0 w-64 h-64 bg-white rounded-full blur-3xl translate-x-1/2 translate-y-1/2 animate-pulse" style={{ animationDelay: '1s' }} />
+          </div>
+          
+          {/* Decorative elements
+          <div className="absolute top-0 left-0 w-full h-full">
+            <div className="absolute top-0 left-1/4 w-px h-full bg-white/20" />
+            <div className="absolute top-0 right-1/4 w-px h-full bg-white/20" />
+          </div> */}
+
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              {/* Left side - Icon and offer */}
+              <div className="flex items-center gap-4 flex-1 min-w-0">
+                {/* Icon with glow effect */}
+                <div className="relative shrink-0">
+                  <div className="absolute inset-0 bg-white/30 rounded-full blur-xl animate-pulse" />
+                  <div className="relative bg-white/20 backdrop-blur-sm rounded-full p-3 border-2 border-white/30">
+                    <Percent className="h-6 w-6 animate-bounce" style={{ animationDuration: '2s' }} />
+                  </div>
+                </div>
+
+                {/* Offer text */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-white/80 bg-white/20 px-3 py-1 rounded-full">
+                      Special Offer
+                    </span>
+                    <span className="font-bold text-xl sm:text-2xl truncate drop-shadow-lg">
+                      {discounts[currentDiscountIndex]?.displayText}
+                    </span>
+                  </div>
+                  
+                  {discounts[currentDiscountIndex] && (
+                    <div className="flex items-center gap-2 mt-2">
+                      <div className="w-2 h-2 bg-white rounded-full animate-pulse" />
+                      <p className="text-sm text-white/90 font-medium">
+                        Valid until {new Date(discounts[currentDiscountIndex].endDate).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          year: 'numeric' 
+                        })}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right side - Navigation and close */}
+              <div className="flex items-center gap-3 shrink-0">
+                {/* Navigation dots */}
+                {discounts.length > 1 && (
+                  <div className="flex gap-2 items-center">
+                    {discounts.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentDiscountIndex(idx)}
+                        className={`rounded-full transition-all duration-300 ${
+                          idx === currentDiscountIndex
+                            ? "w-8 h-2 bg-white shadow-lg"
+                            : "w-2 h-2 bg-white/50 hover:bg-white/70"
+                        }`}
+                        aria-label={`View discount ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Close button */}
+                <button
+                  onClick={() => setShowDiscountBanner(false)}
+                  className="shrink-0 p-2 hover:bg-white/20 rounded-full transition-all duration-200 hover:scale-110 active:scale-95"
+                  aria-label="Close banner"
+                >
+                  <XCircle className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom border accent */}
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+        </section>
+      )}
 
       {/* Main Content */}
       <section className="py-12 lg:py-16">
