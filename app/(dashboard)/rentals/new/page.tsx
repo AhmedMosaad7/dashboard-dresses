@@ -16,6 +16,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { CustomerDialog } from "@/components/customer-dialog";
+import SearchInput from "@/components/ui/search";
 
 interface RentalFormData {
   customer: string;
@@ -235,12 +236,17 @@ export default function NewRentalPage() {
             {/* Dress picker as image cards with backend search + debounce */}
             <div className="flex flex-col gap-2">
               <Label htmlFor="dress">Dress <span className="text-destructive">*</span></Label>
-              <Input
-                id="dress"
-                placeholder="Search dresses..."
+              <SearchInput
                 value={dressSearch}
-                onChange={(e) => setDressSearch(e.target.value)}
-                disabled={isLoading}
+                onChange={(value) => {
+                  if(value !== ''){
+                    setDressSearch(value);
+                    
+                  }else{
+                    setDressSearch('');
+                  }
+                }}
+                placeholder="Search dresses..."
               />
               <div className="max-h-80 md:h-80 overflow-y-auto p-1 mt-1">
                 {dressOptions.length > 0 ? (

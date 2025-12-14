@@ -17,6 +17,7 @@ import { LoadingSpinner } from "@/components/loading-spinner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input as TextInput } from "@/components/ui/input";
 import { useState } from "react";
+import { Currency } from "@/lib/utils";
 
 export default function RentalDetailsPage() {
   const params = useParams();
@@ -304,24 +305,24 @@ export default function RentalDetailsPage() {
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <p className="text-muted-foreground">Rent Price</p>
-                <p className="font-medium">${(rental.rentPrice || 0).toFixed(2)}</p>
+                <p className="font-medium">{Currency()}{(rental.rentPrice || 0).toFixed(2)}</p>
               </div>
 
               <div className="flex justify-between items-center">
                 <p className="text-muted-foreground">Deposit</p>
-                <p className="font-medium">${(rental.deposit || 0).toFixed(2)}</p>
+                <p className="font-medium">{Currency()}{(rental.deposit || 0).toFixed(2)}</p>
               </div>
 
               <div className="flex justify-between items-center">
                 <p className="text-muted-foreground">Remaining</p>
-                <p className="font-medium">${(rental.remainingPrice || 0).toFixed(2)}</p>
+                <p className="font-medium">{Currency()}{(rental.remainingPrice || 0).toFixed(2)}</p>
               </div>
 
               <div className="pt-4 border-t">
                 <div className="flex justify-between items-center">
                   <p className="text-lg font-semibold">Total</p>
                   <p className="text-2xl font-bold text-primary">
-                    ${((rental.rentPrice || 0) + (rental.deposit || 0)).toFixed(2)}
+                   {Currency()}{((rental.rentPrice || 0) + (rental.deposit || 0)).toFixed(2)}
                   </p>
                 </div>
               </div>

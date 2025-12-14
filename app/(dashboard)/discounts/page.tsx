@@ -15,6 +15,7 @@ import { useDebounce } from "@/lib/hooks/use-debounce";
 import SearchInput from "@/components/ui/search";
 import { Role } from "@/types";
 import { Badge } from "@/components/ui/badge";
+import { Currency } from "@/lib/utils";
 
 export default function DiscountsPage() {
   const [page, setPage] = useState(1);
@@ -94,7 +95,7 @@ export default function DiscountsPage() {
       key: "value",
       label: "Value",
       render: (discount) => 
-        discount.type === "percentage" ? `${discount.value}%` : `$${discount.value.toFixed(2)}`,
+        discount.type === "percentage" ? `${discount.value}%` : `${Currency()}${discount.value.toFixed(2)}`,
     },
     {
       key: "applyTo",
@@ -237,7 +238,7 @@ export default function DiscountsPage() {
               </Badge>
             </div>
             <div className="text-lg font-semibold">
-              {discount.type === "percentage" ? `${discount.value}%` : `$${discount.value.toFixed(2)}`}
+              {discount.type === "percentage" ? `${discount.value}%` : `${Currency()}${discount.value.toFixed(2)}`}
             </div>
             <div className="text-sm text-muted-foreground">
               {new Date(discount.startDate).toLocaleDateString()} - {new Date(discount.endDate).toLocaleDateString()}

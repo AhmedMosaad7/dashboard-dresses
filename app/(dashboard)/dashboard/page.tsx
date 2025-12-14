@@ -18,6 +18,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useBranches } from "@/lib/api/hooks/branches.hooks";
+import { Currency } from "@/lib/utils";
 
 type PeriodType = 'today' | 'yesterday' | 'week' | 'month' | 'quarter' | 'year' | 'custom' | '';
 
@@ -104,7 +105,7 @@ export default function DashboardPage() {
   const statCards = [
     {
       title: "Total Revenue",
-      value: `$${stats?.totalRevenue?.toFixed(2) || "0.00"}`,
+      value: `${Currency()}${stats?.totalRevenue?.toFixed(2) || "0.00"}`,
       icon: DollarSign,
       gradient: "from-brand-hot to-primary",
     },

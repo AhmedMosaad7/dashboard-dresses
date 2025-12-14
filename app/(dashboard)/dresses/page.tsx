@@ -17,6 +17,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import Image from "next/image";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Pagination } from "@/components/pagination";
+import { Currency } from "@/lib/utils";
 
 export default function DressesPage() {
   const [page, setPage] = useState(1);
@@ -171,10 +172,10 @@ export default function DressesPage() {
                       <div className="flex items-baseline gap-2 text-sm font-medium">
                         {hasDiscount && (
                           <span className="text-muted-foreground line-through">
-                            ${dress.rentalPrice.toFixed(2)}
+                            {Currency()}{dress.rentalPrice.toFixed(2)}
                           </span>
                         )}
-                        <span className="text-primary">${effectivePrice.toFixed(2)}</span>
+                        <span className="text-primary">{Currency()}{effectivePrice.toFixed(2)}</span>
                         {hasDiscount && (
                           <Badge variant="secondary" className="uppercase">
                             Discount
@@ -215,7 +216,7 @@ export default function DressesPage() {
                       Cost Price:{" "}
                       <span className="font-medium text-foreground">
                         {dress.costPrice !== undefined && dress.costPrice !== null 
-                          ? `$${dress.costPrice.toFixed(2)}` 
+                          ? `${Currency()}${dress.costPrice.toFixed(2)}` 
                           : "—"
                         }
                       </span>

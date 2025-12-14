@@ -19,6 +19,7 @@ import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { ICategory, Role } from "@/types";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { Currency } from "@/lib/utils";
 
 export default function DressDetailsPage() {
   const params = useParams();
@@ -79,7 +80,7 @@ export default function DressDetailsPage() {
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental: IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental: IRental) => `${Currency()}${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
@@ -273,11 +274,11 @@ export default function DressDetailsPage() {
                 <div className="mt-1 flex items-baseline gap-2">
                   {hasDiscount && (
                     <span className="text-lg font-medium text-muted-foreground line-through">
-                      ${dress.rentalPrice.toFixed(2)}
+                      {Currency()}{dress.rentalPrice.toFixed(2)}
                     </span>
                   )}
                   <span className="text-2xl font-bold text-primary">
-                    ${effectivePrice.toFixed(2)}
+                    {Currency()}{effectivePrice.toFixed(2)}
                   </span>
                   {hasDiscount && (
                     <Badge variant="secondary" className="uppercase">
@@ -290,7 +291,7 @@ export default function DressDetailsPage() {
                 <p className="text-sm text-muted-foreground">Cost Price</p>
                 <p className="mt-1 text-2xl font-bold">
                   {dress.costPrice !== undefined && dress.costPrice !== null 
-                    ? `$${dress.costPrice.toFixed(2)}` 
+                    ? `${Currency()}${dress.costPrice.toFixed(2)}` 
                     : <span className="text-muted-foreground text-lg">Not set</span>
                   }
                 </p>

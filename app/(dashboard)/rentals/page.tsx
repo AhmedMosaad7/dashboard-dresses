@@ -18,6 +18,7 @@ import Link from "next/link";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input as TextInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Currency } from "@/lib/utils";
 
 export default function RentalsPage() {
   const [page, setPage] = useState(1);
@@ -148,19 +149,19 @@ export default function RentalsPage() {
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental:IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental:IRental) => `${Currency()}${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "deposit",
       label: "Deposit",
-      render: (rental:IRental) => `$${(rental.deposit || 0).toFixed(2)}`,
+      render: (rental:IRental) => `${Currency()}${(rental.deposit || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
       key: "remainingPrice",
       label: "Remaining Price",
-      render: (rental:IRental) => `$${(rental.remainingPrice || 0).toFixed(2)}`,
+      render: (rental:IRental) => `${Currency()}${(rental.remainingPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
@@ -300,7 +301,7 @@ export default function RentalsPage() {
             </div>
             <div className="text-sm">
               <span className="text-muted-foreground">Price:</span>{" "}
-              <span className="font-medium">${(rental.rentPrice || 0).toFixed(2)}</span>
+              <span className="font-medium">{Currency()}{(rental.rentPrice || 0).toFixed(2)}</span>
             </div>
             <div className="text-xs text-muted-foreground">
               {new Date(rental.startDate).toLocaleDateString()} - {new Date(rental.endDate).toLocaleDateString()}

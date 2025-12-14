@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DiscountModel, CategoryModel, BranchModel } from "@/models";
 import { connectDB } from "@/lib/config/database";
+import { Currency } from "@/lib/utils";
 
 export async function GET() {
   try {
@@ -85,7 +86,7 @@ function formatDiscountText(discount: {
 }): string {
   const valueText = discount.type === "percentage" 
     ? `${discount.value}% OFF` 
-    : `$${discount.value} OFF`;
+    : `${Currency()}${discount.value} OFF`;
   
   let applyText = "";
   if (discount.applyTo === "all") {

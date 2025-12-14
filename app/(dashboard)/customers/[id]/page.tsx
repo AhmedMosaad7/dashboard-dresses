@@ -18,6 +18,7 @@ import { PERMISSIONS } from "@/lib/constants";
 import { Role } from "@/types";
 import { CustomerDialog } from "@/components/customer-dialog";
 import { LoadingSpinner } from "@/components/loading-spinner";
+import { Currency } from "@/lib/utils";
 
 export default function CustomerDetailsPage() {
   const params = useParams();
@@ -95,7 +96,7 @@ export default function CustomerDetailsPage() {
     {
       key: "rentPrice",
       label: "Price",
-      render: (rental: IRental) => `$${(rental.rentPrice || 0).toFixed(2)}`,
+      render: (rental: IRental) => `${Currency()}${(rental.rentPrice || 0).toFixed(2)}`,
       hideOnMobile: true,
     },
     {
@@ -232,7 +233,7 @@ export default function CustomerDetailsPage() {
               <div className="pt-4 border-t">
                 <p className="text-sm text-muted-foreground">Total Spent</p>
                 <p className="mt-1 text-2xl font-bold text-primary">
-                  ${totalSpent.toFixed(2)}
+                {Currency()}{totalSpent.toFixed(2)}
                 </p>
               </div>
             </div>
@@ -277,7 +278,7 @@ export default function CustomerDetailsPage() {
                       {new Date(rental.startDate).toLocaleDateString()} &ndash;{" "}
                       {new Date(rental.endDate).toLocaleDateString()}
                     </p>
-                    <p className="text-sm font-medium">${(rental.rentPrice || 0).toFixed(2)}</p>
+                    <p className="text-sm font-medium">{Currency()}{(rental.rentPrice || 0).toFixed(2)}</p>
                     <div className="pt-2">
                       <Link href={`/rentals/${rental._id}`}>
                         <Button variant="outline" size="sm" className="w-full">
