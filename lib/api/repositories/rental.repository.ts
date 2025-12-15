@@ -91,6 +91,31 @@ class RentalRepository extends BaseRepository<any> {
       status: "active",
     });
   }
+
+  async findCompletedByCustomerAndDress(
+    customerId: string,
+    dressId: string
+  ): Promise<IRental | null> {
+    return await super.findOne({
+      customer: customerId,
+      dress: dressId,
+      status: "completed",
+    });
+  }
+
+  async findByCustomer(customerId: string): Promise<IRental[]> {
+    const result = await super.findAll(
+      { customer: customerId },
+      {
+        page: 1,
+        limit: 1000,
+        sort: "createdAt",
+        order: "desc",
+        populate: ["dress"],
+      }
+    );
+    return result.data;
+  }
 }
 
 export const rentalRepository = new RentalRepository();
