@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { Search, Filter, X, ChevronLeft, ChevronRight, Sparkles, Percent, XCircle } from "lucide-react";
 
 interface Category {
@@ -42,13 +43,20 @@ interface Discount {
 }
 
 export default function ShopPageClient() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Initialize state from URL query parameters
   const [dresses, setDresses] = useState<Dress[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>(
+    searchParams.get("category") || ""
+  );
+  const [search, setSearch] = useState(searchParams.get("search") || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchParams.get("search") || "");
   const [pagination, setPagination] = useState<PaginationInfo | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
   const [isLoading, setIsLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   
@@ -57,14 +65,83 @@ export default function ShopPageClient() {
   const [currentDiscountIndex, setCurrentDiscountIndex] = useState(0);
   const [showDiscountBanner, setShowDiscountBanner] = useState(true);
 
-  // Debounce search
+  // Function to update URL with current filters and pagination
+  const updateURL = useCallback((updates: { page?: number; category?: string; search?: string }) => {
+    const params = new URLSearchParams(searchParams.toString());
+    
+    if (updates.page !== undefined) {
+      if (updates.page === 1) {
+        params.delete("page");
+      } else {
+        params.set("page", updates.page.toString());
+      }
+    }
+    
+    if (updates.category !== undefined) {
+      if (updates.category === "") {
+        params.delete("category");
+      } else {
+        params.set("category", updates.category);
+      }
+    }
+    
+    if (updates.search !== undefined) {
+      if (updates.search === "") {
+        params.delete("search");
+      } else {
+        params.set("search", updates.search);
+      }
+    }
+
+    // Reset to page 1 when filters change (except when explicitly setting page)
+    if (updates.page === undefined && (updates.category !== undefined || updates.search !== undefined)) {
+      params.delete("page");
+    }
+
+    const newURL = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+    router.push(newURL, { scroll: false });
+  }, [searchParams, pathname, router]);
+
+  // Sync state with URL params on mount and when URL changes (browser back/forward)
+  // This effect only runs when searchParams changes (browser navigation), not when we update URL programmatically
   useEffect(() => {
+    const urlCategory = searchParams.get("category") || "";
+    const urlSearch = searchParams.get("search") || "";
+    const urlPageParam = searchParams.get("page");
+    const urlPage = urlPageParam ? Number(urlPageParam) : 1;
+
+    // Only update state if URL params differ from current state (prevents unnecessary updates)
+    if (urlCategory !== selectedCategory) {
+      setSelectedCategory(urlCategory);
+    }
+    if (urlSearch !== search) {
+      setSearch(urlSearch);
+      setDebouncedSearch(urlSearch);
+    }
+    // Only update page if it's actually different and valid
+    if (urlPage !== page && urlPage >= 1) {
+      setPage(urlPage);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams.toString()]); // Use toString() to get a stable reference
+
+  // Debounce search and update URL (only reset page when search actually changes)
+  useEffect(() => {
+    // Skip if search hasn't actually changed from URL
+    const currentUrlSearch = searchParams.get("search") || "";
+    if (search === currentUrlSearch) {
+      setDebouncedSearch(search);
+      return;
+    }
+
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-      setPage(1);
+      // Only update URL if search value is different from URL (prevents unnecessary updates)
+      updateURL({ search, page: 1 });
     }, 500);
     return () => clearTimeout(timer);
-  }, [search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]); // Only depend on search
 
   // Fetch categories
   useEffect(() => {
@@ -137,13 +214,20 @@ export default function ShopPageClient() {
 
   const handleCategoryChange = (categoryId: string) => {
     setSelectedCategory(categoryId);
-    setPage(1);
+    updateURL({ category: categoryId, page: 1 });
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    updateURL({ page: newPage });
+    // Scroll to top when page changes
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const clearFilters = () => {
     setSelectedCategory("");
     setSearch("");
-    setPage(1);
+    updateURL({ category: "", search: "", page: 1 });
   };
 
   const hasActiveFilters = selectedCategory || search;
@@ -430,7 +514,7 @@ export default function ShopPageClient() {
                   {pagination && pagination.totalPages > 1 && (
                     <div className="flex justify-center items-center gap-4 mt-12">
                       <button
-                        onClick={() => setPage(page - 1)}
+                        onClick={() => handlePageChange(page - 1)}
                         disabled={!pagination.hasPrev}
                         className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-white hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
@@ -441,7 +525,7 @@ export default function ShopPageClient() {
                         Page {page} of {pagination.totalPages}
                       </span>
                       <button
-                        onClick={() => setPage(page + 1)}
+                        onClick={() => handlePageChange(page + 1)}
                         disabled={!pagination.hasNext}
                         className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-white hover:bg-muted/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                       >
@@ -459,3 +543,4 @@ export default function ShopPageClient() {
     </div>
   );
 }
+

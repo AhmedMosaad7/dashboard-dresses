@@ -120,3 +120,4 @@ class PublicController extends BaseController {
 }
 
 export const publicController = new PublicController();
+

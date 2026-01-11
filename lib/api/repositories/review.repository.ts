@@ -89,3 +89,4 @@ class ReviewRepository extends BaseRepository<any> {
 }
 
 export const reviewRepository = new ReviewRepository();
+
