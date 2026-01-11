@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
@@ -64,6 +64,9 @@ export default function ShopPageClient() {
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [currentDiscountIndex, setCurrentDiscountIndex] = useState(0);
   const [showDiscountBanner, setShowDiscountBanner] = useState(true);
+
+  // Ref for search section to scroll to
+  const searchSectionRef = useRef<HTMLDivElement>(null);
 
   // Function to update URL with current filters and pagination
   const updateURL = useCallback((updates: { page?: number; category?: string; search?: string }) => {
@@ -212,6 +215,19 @@ export default function ShopPageClient() {
     fetchDresses();
   }, [page, selectedCategory, debouncedSearch]);
 
+  // Scroll to search section when filters or pagination change
+  useEffect(() => {
+    if (searchSectionRef.current) {
+      // Small delay to ensure content is rendered
+      setTimeout(() => {
+        searchSectionRef.current?.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }, 100);
+    }
+  }, [page, selectedCategory, debouncedSearch]);
+
   const handleCategoryChange = (categoryId: string) => {
     setSelectedCategory(categoryId);
     updateURL({ category: categoryId, page: 1 });
@@ -220,8 +236,7 @@ export default function ShopPageClient() {
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
     updateURL({ page: newPage });
-    // Scroll to top when page changes
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // Scroll is handled by the useEffect that watches page changes
   };
 
   const clearFilters = () => {
@@ -347,7 +362,7 @@ export default function ShopPageClient() {
       <section className="py-12 lg:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Search and Filters */}
-          <div className="flex flex-col lg:flex-row gap-4 mb-8">
+          <div ref={searchSectionRef} className="flex flex-col lg:flex-row gap-4 mb-8">
             {/* Search Input */}
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
