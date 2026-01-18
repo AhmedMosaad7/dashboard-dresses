@@ -77,7 +77,7 @@ npm install --legacy-peer-deps
 MONGODB_URI=mongodb://localhost:27017/dress-rental
 
 # Auth
-NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_URL=https://mennasdresses.vercel.app
 NEXTAUTH_SECRET=your-nextauth-secret-change-this-in-production
 JWT_SECRET=your-jwt-secret-change-this-in-production
 
@@ -96,19 +96,19 @@ DEFAULT_PAGE_LIMIT=10
 npm run dev
 ```
 
-The API will be available at `http://localhost:3000/api`
+The API will be available at `https://mennasdresses.vercel.app/api`
 
 ## API Documentation
 
 ### Interactive Swagger Documentation
 
-Visit `http://localhost:3000/api-docs` for interactive API documentation with:
+Visit `https://mennasdresses.vercel.app/api-docs` for interactive API documentation with:
 - Complete endpoint descriptions
 - Request/response examples
 - Try-it-out functionality
 - Schema definitions
 
-You can also access the raw OpenAPI spec at `http://localhost:3000/api/swagger`
+You can also access the raw OpenAPI spec at `https://mennasdresses.vercel.app/api/swagger`
 
 ### Manual API Testing
 
