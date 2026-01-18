@@ -15,7 +15,7 @@ export const swaggerSpec = {
       description: 'Development server',
     },
     {
-      url: 'https://api.dressrental.com',
+      url: 'https://mennasdresses.vercel.app',
       description: 'Production server',
     },
   ],
