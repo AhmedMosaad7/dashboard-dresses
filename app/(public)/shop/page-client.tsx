@@ -580,7 +580,7 @@ export default function ShopPageClient() {
             </div>
           </div>
         </div>
-      </section>
+      </section> 
     </div>
   );
 }
