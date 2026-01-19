@@ -16,7 +16,7 @@ export async function fetchApi<T>(
 ): Promise<T> {
   let url = endpoint.startsWith("http")
     ? endpoint
-    : `${process.env.NEXT_PUBLIC_NEXT_PUBLIC_API_URL || ""}${endpoint}`;
+    : `${process.env.NEXT_PUBLIC_NEXTAUTH_URL || ""}${endpoint}`;
 
   // Add query params if provided
   if (options?.params) {
