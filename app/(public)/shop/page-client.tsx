@@ -50,6 +50,7 @@ export default function ShopPageClient() {
   // Initialize state from URL query parameters
   const [dresses, setDresses] = useState<Dress[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCategories, setIsLoadingCategories] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>(
     searchParams.get("category") || ""
   );
@@ -149,14 +150,18 @@ export default function ShopPageClient() {
   // Fetch categories
   useEffect(() => {
     const fetchCategories = async () => {
+      setIsLoadingCategories(true);
       try {
         const res = await fetch("/api/public/categories");
         const data = await res.json();
         if (data.success) {
-          setCategories(data.data);
+          setCategories(data.data || []);
         }
       } catch (error) {
         console.error("Failed to fetch categories:", error);
+        setCategories([]);
+      } finally {
+        setIsLoadingCategories(false);
       }
     };
     fetchCategories();
@@ -398,7 +403,7 @@ export default function ShopPageClient() {
               <div className="bg-white rounded-2xl border border-border p-6 sticky top-24">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-lg font-semibold">Categories</h2>
-                  {hasActiveFilters && (
+                  {hasActiveFilters && !isLoadingCategories && (
                     <button
                       onClick={clearFilters}
                       className="text-sm text-primary hover:underline flex items-center gap-1"
@@ -409,31 +414,52 @@ export default function ShopPageClient() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <button
-                    onClick={() => handleCategoryChange("")}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl transition-all ${
-                      !selectedCategory
-                        ? "bg-primary text-white"
-                        : "hover:bg-muted/50 text-foreground"
-                    }`}
-                  >
-                    All Categories
-                  </button>
-                  {categories.map((category) => (
+                {isLoadingCategories ? (
+                  <div className="space-y-2">
+                    {/* Skeleton for "All Categories" button */}
+                    <div className="w-full h-10 bg-muted rounded-xl animate-pulse" />
+                    {/* Skeleton for category buttons */}
+                    {[...Array(5)].map((_, i) => (
+                      <div
+                        key={i}
+                        className="w-full h-10 bg-muted rounded-xl animate-pulse"
+                        style={{ animationDelay: `${i * 100}ms` }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
                     <button
-                      key={category._id}
-                      onClick={() => handleCategoryChange(category._id)}
+                      onClick={() => handleCategoryChange("")}
                       className={`w-full text-left px-4 py-2.5 rounded-xl transition-all ${
-                        selectedCategory === category._id
+                        !selectedCategory
                           ? "bg-primary text-white"
                           : "hover:bg-muted/50 text-foreground"
                       }`}
                     >
-                      {category.name}
+                      All Categories
                     </button>
-                  ))}
-                </div>
+                    {categories.length > 0 ? (
+                      categories.map((category) => (
+                        <button
+                          key={category._id}
+                          onClick={() => handleCategoryChange(category._id)}
+                          className={`w-full text-left px-4 py-2.5 rounded-xl transition-all ${
+                            selectedCategory === category._id
+                              ? "bg-primary text-white"
+                              : "hover:bg-muted/50 text-foreground"
+                          }`}
+                        >
+                          {category.name}
+                        </button>
+                      ))
+                    ) : (
+                      <div className="text-sm text-muted-foreground text-center py-4">
+                        No categories available
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </aside>
 
