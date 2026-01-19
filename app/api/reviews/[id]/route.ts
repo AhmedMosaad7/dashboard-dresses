@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getServerSession } from "@/lib/api/utils/server-session";
 import { reviewController } from "@/lib/api/controllers/review.controller";
 
 // GET - Get a single review
@@ -8,7 +7,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession(request);
   if (!session) {
     return NextResponse.json(
       { success: false, error: { message: "Unauthorized" } },
@@ -25,7 +24,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession(request);
   if (!session) {
     return NextResponse.json(
       { success: false, error: { message: "Unauthorized" } },
@@ -42,7 +41,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession(request);
   if (!session) {
     return NextResponse.json(
       { success: false, error: { message: "Unauthorized" } },

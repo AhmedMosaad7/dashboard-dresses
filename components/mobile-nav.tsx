@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { cn } from "@/lib/cn";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
@@ -88,9 +88,11 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
   const { data: session } = useSession();
   const userRole = session?.user?.role;
 
-  const visibleItems = navItems.filter((item) =>
-    hasPermission(userRole as any, item.permission)
-  );
+  // Prevent hydration mismatch - only filter on client side
+  const isClient = typeof window !== 'undefined';
+  const visibleItems = isClient
+    ? navItems.filter((item) => hasPermission(userRole as any, item.permission))
+    : navItems; // Show all items during SSR to prevent mismatch
 
   useEffect(() => {
     if (open) {

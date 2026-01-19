@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, XCircle, CheckCircle, Eye } from "lucide-react";
 import { IRental } from "@/types/rental.type";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import SearchInput from "@/components/ui/search";

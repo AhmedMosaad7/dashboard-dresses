@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDiscounts, useDeleteDiscount, useActivateDiscount, useDeactivateDiscount } from "@/lib/api/hooks/discounts.hooks";
 import { DataTable, Column } from "@/components/data-table";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
 import { IDiscount } from "@/types/discount.type";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { DiscountDialog } from "@/components/discount-dialog";
@@ -24,18 +24,25 @@ export default function DiscountsPage() {
   const debouncedSearch = useDebounce(search, 500);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingDiscount, setEditingDiscount] = useState<IDiscount | null>(null);
+  const [mounted, setMounted] = useState(false);
   const { data, isLoading } = useDiscounts({ page, limit, search: debouncedSearch });
   const deleteDiscountMutation = useDeleteDiscount();
   const activateDiscountMutation = useActivateDiscount();
   const deactivateDiscountMutation = useDeactivateDiscount();
   const { toast } = useToast();
   const { data: session } = useSession();
+  
+  // Prevent hydration mismatch - only check permissions after mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const userRole = session?.user?.role;
-  const canCreate = hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_CREATE);
-  const canUpdate = hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_UPDATE);
-  const canDelete = hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_DELETE);
-  const canActivate = hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_ACTIVATE);
-  const canDeactivate = hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_DEACTIVATE);
+  const canCreate = mounted && hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_CREATE);
+  const canUpdate = mounted && hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_UPDATE);
+  const canDelete = mounted && hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_DELETE);
+  const canActivate = mounted && hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_ACTIVATE);
+  const canDeactivate = mounted && hasPermission(userRole as Role, PERMISSIONS.DISCOUNTS_DEACTIVATE);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this discount?")) return;
@@ -182,18 +189,19 @@ export default function DiscountsPage() {
             Manage discount codes and promotions
           </p>
         </div>
-        {canCreate && (
+        <div className={canCreate ? "" : "invisible"}>
           <Button
             className="bg-gradient-to-r from-brand-hot to-primary"
             onClick={() => {
               setEditingDiscount(null);
               setDialogOpen(true);
             }}
+            disabled={!canCreate}
           >
             <Plus className="h-4 w-4 mr-2" />
             Create Discount
           </Button>
-        )}
+        </div>
       </div>
 
       <SearchInput

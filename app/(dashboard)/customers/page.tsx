@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2, Eye } from "lucide-react";
 import { ICustomer } from "@/types/customer.type";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { CustomerDialog } from "@/components/customer-dialog";

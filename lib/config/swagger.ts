@@ -32,17 +32,11 @@ export const swaggerSpec = {
   ],
   components: {
     securitySchemes: {
-      cookieAuth: {
-        type: 'apiKey',
-        in: 'cookie',
-        name: 'next-auth.session-token',
-        description: 'NextAuth session cookie',
-      },
       bearerAuth: {
         type: 'http',
         scheme: 'bearer',
         bearerFormat: 'JWT',
-        description: 'Paste the JWT token returned from POST /api/auth/signin (without the Bearer prefix)'
+        description: 'JWT token returned from POST /api/auth/signin. Include as: Authorization: Bearer <token>'
       },
     },
     schemas: {
@@ -228,7 +222,7 @@ export const swaggerSpec = {
       post: {
         tags: ['Authentication'],
         summary: 'User login',
-        description: 'Authenticate user with email and password',
+        description: 'Authenticate user with email and password. Returns a JWT token that must be included in the Authorization header for subsequent requests as: Authorization: Bearer <token>',
         requestBody: {
           required: true,
           content: {
@@ -268,7 +262,7 @@ export const swaggerSpec = {
         tags: ['Authentication'],
         summary: 'Change password',
         description: 'Change the authenticated user\'s password',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -309,12 +303,41 @@ export const swaggerSpec = {
         },
       },
     },
+    '/api/auth/logout': {
+      post: {
+        tags: ['Authentication'],
+        summary: 'Logout',
+        description: 'Logout endpoint. Client should remove the JWT token from storage.',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'Logout successful',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    success: { type: 'boolean', example: true },
+                    data: {
+                      type: 'object',
+                      properties: {
+                        message: { type: 'string', example: 'Logged out successfully' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
     '/api/users': {
       get: {
         tags: ['Users'],
         summary: 'List users',
         description: 'Get a paginated list of users',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 }, description: 'Page number' },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 }, description: 'Items per page' },
@@ -344,7 +367,7 @@ export const swaggerSpec = {
         tags: ['Users'],
         summary: 'Create user',
         description: 'Create a new user (super admin only)',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -389,7 +412,7 @@ export const swaggerSpec = {
         tags: ['Users'],
         summary: 'Get user by ID',
         description: 'Get detailed information about a specific user',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'User ID' },
         ],
@@ -415,7 +438,7 @@ export const swaggerSpec = {
         tags: ['Users'],
         summary: 'Update user',
         description: 'Update user information',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'User ID' },
         ],
@@ -457,7 +480,7 @@ export const swaggerSpec = {
         tags: ['Users'],
         summary: 'Delete user',
         description: 'Delete a user (super admin only)',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' }, description: 'User ID' },
         ],
@@ -490,7 +513,7 @@ export const swaggerSpec = {
         tags: ['Branches'],
         summary: 'List branches',
         description: 'Get a paginated list of branches',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
@@ -518,7 +541,7 @@ export const swaggerSpec = {
         tags: ['Branches'],
         summary: 'Create branch',
         description: 'Create a new branch (super admin only)',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -557,7 +580,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Branches'],
         summary: 'Get branch by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -581,7 +604,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Branches'],
         summary: 'Update branch',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -621,7 +644,7 @@ export const swaggerSpec = {
       delete: {
         tags: ['Branches'],
         summary: 'Delete branch',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -652,7 +675,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Categories'],
         summary: 'List categories',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
@@ -679,7 +702,7 @@ export const swaggerSpec = {
       post: {
         tags: ['Categories'],
         summary: 'Create category',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -717,7 +740,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Categories'],
         summary: 'Get category by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -741,7 +764,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Categories'],
         summary: 'Update category',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -778,7 +801,7 @@ export const swaggerSpec = {
       delete: {
         tags: ['Categories'],
         summary: 'Delete category',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -791,7 +814,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Dresses'],
         summary: 'List dresses',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
@@ -823,7 +846,7 @@ export const swaggerSpec = {
       post: {
         tags: ['Dresses'],
         summary: 'Create dress',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -870,7 +893,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Dresses'],
         summary: 'Get dress by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -894,7 +917,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Dresses'],
         summary: 'Update dress',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -935,7 +958,7 @@ export const swaggerSpec = {
       delete: {
         tags: ['Dresses'],
         summary: 'Delete dress',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -948,7 +971,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Dresses'],
         summary: 'Get related dresses',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -974,7 +997,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Discounts'],
         summary: 'List discounts',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer' } },
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
@@ -1004,7 +1027,7 @@ export const swaggerSpec = {
       post: {
         tags: ['Discounts'],
         summary: 'Create discount',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -1046,7 +1069,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Discounts'],
         summary: 'Get discount by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1070,7 +1093,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Discounts'],
         summary: 'Update discount',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1109,7 +1132,7 @@ export const swaggerSpec = {
       delete: {
         tags: ['Discounts'],
         summary: 'Delete discount',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1123,7 +1146,7 @@ export const swaggerSpec = {
         tags: ['Discounts'],
         summary: 'Calculate discount',
         description: 'Calculate the final price with applicable discounts',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'dressId', in: 'query', required: true, schema: { type: 'string' }, example: '507f1f77bcf86cd799439011' },
           { name: 'originalPrice', in: 'query', required: true, schema: { type: 'number' }, example: 150 },
@@ -1159,7 +1182,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Customers'],
         summary: 'List customers',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer' } },
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
@@ -1186,7 +1209,7 @@ export const swaggerSpec = {
       post: {
         tags: ['Customers'],
         summary: 'Create customer',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -1226,7 +1249,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Customers'],
         summary: 'Get customer by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1250,7 +1273,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Customers'],
         summary: 'Update customer',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1288,7 +1311,7 @@ export const swaggerSpec = {
       delete: {
         tags: ['Customers'],
         summary: 'Delete customer',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1301,7 +1324,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Rentals'],
         summary: 'List rentals',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'page', in: 'query', schema: { type: 'integer' } },
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
@@ -1334,7 +1357,7 @@ export const swaggerSpec = {
         tags: ['Rentals'],
         summary: 'Create rental',
         description: 'Create a new rental. Discounts are automatically applied to rentPrice if active discounts exist. If rentPrice is not provided, it defaults to the dress rentalPrice with discounts applied.',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
@@ -1377,7 +1400,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Rentals'],
         summary: 'Get rental by ID',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1401,7 +1424,7 @@ export const swaggerSpec = {
       put: {
         tags: ['Rentals'],
         summary: 'Update rental',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         parameters: [
           { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
         ],
@@ -1442,7 +1465,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Dashboard'],
         summary: 'Get dashboard statistics',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           '200': {
             description: 'Dashboard statistics',
@@ -1497,7 +1520,7 @@ export const swaggerSpec = {
       get: {
         tags: ['Dashboard'],
         summary: 'Get revenue by dress owner',
-        security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+        security: [{ bearerAuth: [] }],
         responses: {
           '200': {
             description: 'Revenue breakdown by dress owner',

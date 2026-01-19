@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useDresses, useDeleteDress } from "@/lib/api/hooks/dresses.hooks";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2, Eye } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -24,15 +24,23 @@ export default function DressesPage() {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 500);
+  const [mounted, setMounted] = useState(false);
   const { data, isLoading } = useDresses({ page, limit, search: debouncedSearch });
   const deleteDressMutation = useDeleteDress();
   const { toast } = useToast();
   const { data: session } = useSession();
-  const userRole = session?.user?.role;
+  
+  // Prevent hydration mismatch - only check permissions after mount
+  useEffect(() => {
+    setTimeout(() => {
+      setMounted(true);
+    }, 0);
+  }, []);
 
-  const canCreate = hasPermission(userRole as Role, PERMISSIONS.DRESSES_CREATE);
-  const canUpdate = hasPermission(userRole as Role, PERMISSIONS.DRESSES_UPDATE);
-  const canDelete = hasPermission(userRole as Role, PERMISSIONS.DRESSES_DELETE);
+  const userRole = session?.user?.role;
+  const canCreate = mounted && hasPermission(userRole as Role, PERMISSIONS.DRESSES_CREATE);
+  const canUpdate = mounted && hasPermission(userRole as Role, PERMISSIONS.DRESSES_UPDATE);
+  const canDelete = mounted && hasPermission(userRole as Role, PERMISSIONS.DRESSES_DELETE);
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this dress?")) return;
@@ -78,14 +86,17 @@ export default function DressesPage() {
             Manage your dress inventory
           </p>
         </div>
-        {canCreate && (
+        <div className={canCreate ? "" : "invisible"}>
           <Link href="/dresses/new">
-            <Button className="bg-gradient-to-r from-brand-hot to-primary w-full sm:w-auto">
+            <Button 
+              className="bg-gradient-to-r from-brand-hot to-primary w-full sm:w-auto"
+              disabled={!canCreate}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Dress
             </Button>
           </Link>
-        )}
+        </div>
       </div>
 
       <SearchInput
@@ -227,14 +238,14 @@ export default function DressesPage() {
                           <Eye className="h-4 w-4" />
                         </Button>
                       </Link>
-                      {canUpdate && (
+                      <div className={canUpdate ? "" : "hidden"}>
                         <Link href={`/dresses/${dress._id}/edit`}>
                           <Button variant="ghost" size="sm">
                             <Edit className="h-4 w-4" />
                           </Button>
                         </Link>
-                      )}
-                      {canDelete && (
+                      </div>
+                      <div className={canDelete ? "" : "hidden"}>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -244,7 +255,7 @@ export default function DressesPage() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
-                      )}
+                      </div>
                     </div>
                   </CardFooter>
                 </Card>

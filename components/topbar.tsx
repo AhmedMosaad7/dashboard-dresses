@@ -1,14 +1,20 @@
 "use client";
 
-import { useSession, signOut } from "next-auth/react";
+import { useSession, signOut } from "@/lib/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import { LogOut, Menu, User } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MobileNav } from "@/components/mobile-nav";
 
 export function Topbar() {
   const { data: session } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  
+  // Prevent hydration mismatch - only show user info after mount
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   return (
     <>
@@ -26,10 +32,19 @@ export function Topbar() {
 
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex flex-col items-end">
-              <span className="text-sm font-medium">{session?.user?.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {session?.user?.role?.replace("_", " ")}
-              </span>
+              {mounted && session?.user ? (
+                <>
+                  <span className="text-sm font-medium">{session.user.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {session.user.role?.replace("_", " ")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm font-medium">&nbsp;</span>
+                  <span className="text-xs text-muted-foreground">&nbsp;</span>
+                </>
+              )}
             </div>
             <div className="flex items-center justify-center h-10 w-10 rounded-full bg-gradient-to-br from-brand-pink to-brand-lavender">
               <User className="h-5 w-5 text-brand-ink" />
@@ -37,7 +52,7 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => signOut({ callbackUrl: "/login" })}
+              onClick={() => signOut()}
               className="text-muted-foreground hover:text-destructive"
               aria-label="Sign out"
             >

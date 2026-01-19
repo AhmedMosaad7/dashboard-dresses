@@ -32,13 +32,42 @@ export async function fetchApi<T>(
 
   const { ...fetchOptions } = options || {};
 
+  // Get JWT token from localStorage (client-side) or cookie
+  let authToken: string | null = null;
+  if (typeof window !== 'undefined') {
+    authToken = localStorage.getItem('auth_token') || 
+                document.cookie.split('; ').find(row => row.startsWith('auth_token='))?.split('=')[1] || 
+                null;
+  }
+
+  // Build headers object
+  const headersObj: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  // Merge existing headers if they're a plain object
+  if (fetchOptions?.headers) {
+    if (fetchOptions.headers instanceof Headers) {
+      fetchOptions.headers.forEach((value, key) => {
+        headersObj[key] = value;
+      });
+    } else if (Array.isArray(fetchOptions.headers)) {
+      fetchOptions.headers.forEach(([key, value]) => {
+        headersObj[key] = value;
+      });
+    } else {
+      Object.assign(headersObj, fetchOptions.headers as Record<string, string>);
+    }
+  }
+
+  // Add Authorization header if token exists
+  if (authToken) {
+    headersObj['Authorization'] = `Bearer ${authToken}`;
+  }
+
   const response = await fetch(url, {
     ...fetchOptions,
-    credentials: "include", // Include cookies for NextAuth session
-    headers: {
-      "Content-Type": "application/json",
-      ...fetchOptions?.headers,
-    },
+    headers: headersObj as HeadersInit,
   });
 
   if (!response.ok) {

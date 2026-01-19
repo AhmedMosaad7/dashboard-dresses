@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Plus, Edit, Trash2 } from "lucide-react";
 import { ICategory } from "@/types/category.type";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { CategoryDialog } from "@/components/category-dialog";
@@ -109,8 +109,9 @@ export default function CategoriesPage() {
             Manage dress categories
           </p>
         </div>
-        {canCreate && (
+        {/* {canCreate && ( */}
           <Button
+            disabled={!canCreate}
             className="bg-gradient-to-r from-brand-hot to-primary"
             onClick={() => {
               setEditingCategory(null);
@@ -120,7 +121,7 @@ export default function CategoriesPage() {
             <Plus className="h-4 w-4 mr-2" />
             Add Category
           </Button>
-        )}
+        {/* )} */}
       </div>
 
       <SearchInput

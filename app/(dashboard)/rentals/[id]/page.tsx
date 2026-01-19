@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { ArrowLeft, Calendar, User, Package, CreditCard, CheckCircle, XCircle, Edit } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
 import { Role } from "@/types";

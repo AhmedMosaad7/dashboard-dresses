@@ -1,12 +1,11 @@
 import { NextRequest } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { getServerSession } from "@/lib/api/utils/server-session";
 import { reviewController } from "@/lib/api/controllers/review.controller";
 import { NextResponse } from "next/server";
 
 // GET - Get all reviews (admin)
 export async function GET(request: NextRequest) {
-  const session = await getServerSession(authOptions);
+  const session = await getServerSession(request);
   if (!session) {
     return NextResponse.json(
       { success: false, error: { message: "Unauthorized" } },

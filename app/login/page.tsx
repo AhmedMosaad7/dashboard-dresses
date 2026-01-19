@@ -1,62 +1,68 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 
-export default function LoginPage() {
+function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
+
+  // Check if already logged in
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+      const redirect = searchParams.get('redirect') || '/dashboard';
+      router.push(redirect);
+    }
+  }, [router, searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      // Ensure CSRF cookie exists before credentials sign-in
-      await fetch("/api/auth/csrf");
-
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: true,
-        callbackUrl: "/dashboard",
+      const response = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
       });
 
-      if (!result) {
+      const data = await response.json();
+
+      if (!data.success) {
         toast({
           variant: "destructive",
           title: "Login failed",
-          description: "No response from auth server.",
+          description: data.error?.message || "Invalid email or password.",
         });
         return;
       }
 
-      if (result.error) {
-        const message =
-          result.error === "CredentialsSignin"
-            ? "Invalid email or password."
-            : result.error;
-        toast({
-          variant: "destructive",
-          title: "Login failed",
-          description: message,
-        });
-        return;
-      }
+      // Store token in localStorage
+      if (data.data?.token) {
+        localStorage.setItem('auth_token', data.data.token);
+        localStorage.setItem('user', JSON.stringify(data.data.user));
+        
+        // Also set in cookie for middleware
+        document.cookie = `auth_token=${data.data.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
 
-      // Success
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
+        // Redirect to dashboard or requested page
+        const redirect = searchParams.get('redirect') || '/dashboard';
+        router.push(redirect);
+        router.refresh();
+      }
+    } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -118,3 +124,21 @@ export default function LoginPage() {
   );
 }
 
+export default function LoginPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <Card className="w-full max-w-md backdrop-blur-sm bg-card/80">
+          <CardHeader className="space-y-2 text-center">
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-brand-hot to-brand-lavender bg-clip-text text-transparent">
+              Dress Rental Dashboard
+            </CardTitle>
+            <CardDescription>Loading...</CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    }>
+      <LoginForm />
+    </Suspense>
+  );
+}

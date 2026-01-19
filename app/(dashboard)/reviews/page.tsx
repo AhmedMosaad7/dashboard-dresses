@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useState, useEffect, useCallback } from "react";
+import { useSession } from "@/lib/hooks/useSession";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/use-toast";
 import { LoadingSpinner } from "@/components/loading-spinner";
 import { Pagination } from "@/components/pagination";
-import { Star, Check, X, Edit, Trash2, Eye } from "lucide-react";
+import { Star, Check, X, Edit, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -56,7 +56,7 @@ interface Pagination {
 }
 
 export default function ReviewsPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const { toast } = useToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -72,7 +72,7 @@ export default function ReviewsPage() {
   const [editComment, setEditComment] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     setIsLoading(true);
     try {
       const params = new URLSearchParams({
@@ -83,30 +83,52 @@ export default function ReviewsPage() {
         params.append("status", statusFilter);
       }
 
-      const res = await fetch(`/api/reviews?${params}`);
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const res = await fetch(`/api/reviews?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({ error: { message: 'Failed to fetch reviews' } }));
+        throw new Error(errorData.error?.message || `HTTP error! status: ${res.status}`);
+      }
+
       const data = await res.json();
       
       if (data.success) {
-        setReviews(data.data);
+        setReviews(data.data || []);
         setPagination(data.pagination);
+      } else {
+        throw new Error(data.error?.message || 'Failed to load reviews');
       }
     } catch (error) {
       console.error("Failed to fetch reviews:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to load reviews",
+        description: error instanceof Error ? error.message : "Failed to load reviews",
       });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [page, limit, statusFilter, toast]);
 
   useEffect(() => {
-    if (session) {
+    // Only fetch if session exists and user is authenticated
+    if (sessionStatus === "authenticated" && session?.user) {
       fetchReviews();
+    } else if (sessionStatus === "unauthenticated") {
+      setIsLoading(false);
     }
-  }, [session, page, limit, statusFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?._id, sessionStatus, fetchReviews]);
 
   const handleActivate = async (reviewId: string, activate: boolean) => {
     try {
@@ -127,7 +149,7 @@ export default function ReviewsPage() {
       } else {
         throw new Error(data.error?.message);
       }
-    } catch (error) {
+    } catch {
       toast({
         variant: "destructive",
         title: "Error",
@@ -155,7 +177,7 @@ export default function ReviewsPage() {
       } else {
         throw new Error(data.error?.message);
       }
-    } catch (error) {
+    } catch {
       toast({
         variant: "destructive",
         title: "Error",
@@ -197,7 +219,7 @@ export default function ReviewsPage() {
       } else {
         throw new Error(data.error?.message);
       }
-    } catch (error) {
+    } catch {
       toast({
         variant: "destructive",
         title: "Error",

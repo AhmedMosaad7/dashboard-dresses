@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/hooks/useSession";
 import { cn } from "@/lib/cn";
 import { hasPermission } from "@/lib/permissions";
 import { PERMISSIONS } from "@/lib/constants";
@@ -81,9 +82,11 @@ export function Sidebar() {
   const { data: session } = useSession();
   const userRole = session?.user?.role;
 
-  const visibleItems = navItems.filter((item) =>
-    hasPermission(userRole as any, item.permission)
-  );
+  // Prevent hydration mismatch - only filter on client side
+  const isClient = typeof window !== 'undefined';
+  const visibleItems = isClient
+    ? navItems.filter((item) => hasPermission(userRole as any, item.permission))
+    : navItems; // Show all items during SSR to prevent mismatch
 
   return (
     <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-50 bg-card/80 backdrop-blur-sm border-r border-border">
