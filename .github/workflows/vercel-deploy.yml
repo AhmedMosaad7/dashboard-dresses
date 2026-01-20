@@ -1,17 +1,40 @@
-name: Deploy to Vercel (Collaborators Only)
+# Vercel Deployment Workflow
+# 
+# Required GitHub Secrets (Settings → Secrets and variables → Actions):
+# - VERCEL_TOKEN: Get from https://vercel.com/account/tokens
+# - VERCEL_ORG_ID: Find in Vercel Dashboard → Settings → General
+# - VERCEL_PROJECT_ID: Find in Vercel Dashboard → Project → Settings → General
+#
+# See .github/workflows/README.md for detailed setup instructions
+
+name: Deploy to Vercel
 
 on:
   push:
     branches:
-      - '**'
+      - main
+      - master
+      - develop
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ github.actor != github.repository_owner }}
     steps:
       - name: Check out code
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build project
+        run: npm run build
+        env:
+          NODE_ENV: production
 
       - name: Deploy to Vercel
         uses: amondnet/vercel-action@v25
